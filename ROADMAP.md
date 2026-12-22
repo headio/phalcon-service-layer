@@ -86,14 +86,14 @@ Non-breaking, so these release as 5.x.
 
 ## Phase 2: Remove query caching
 
-- [ ] `feat!: remove query caching`. Delete `Cache\Manager`,
+- [x] `feat!: remove query caching`. Delete `Cache\Manager`,
       `Cache\ManagerInterface`, `Listener\CacheListener` and
       `Repository\Traits\CacheableTrait`, with the stubs, the provider and the
       tests listed above, and the README's "Query caching" section.
-- [ ] `feat!: remove CriteriaInterface::getCacheParams()`.
-- [ ] `feat!: require a cacheStore service for CacheInvalidateable`. Drop the
+- [x] `feat!: remove CriteriaInterface::getCacheParams()`.
+- [x] `feat!: require a cacheStore service for CacheInvalidateable`. Drop the
       `cacheManager` fallback.
-- [ ] `feat!: store model generations under readable keys`
+- [x] `feat!: store model generations under readable keys`
       (`generation.Stub.Domain.Model.Role`), per decision 1.
 
 What happens to existing caches:
@@ -139,7 +139,8 @@ Kept for when a second project needs the store:
 
 ## Phase 5: Documentation and release
 
-- [ ] `docs: add UPGRADE-7.0.md`. From 5.x and 6.x: the PHP 8.3 floor (6.0),
+- [ ] `docs: add UPGRADE-7.0.md` (started in Phase 2 with the removals and
+      the steps for moving off query caching; Phase 3 adds its changes). From 5.x and 6.x: the PHP 8.3 floor (6.0),
       the removed classes and their replacements (the "Moving from query caching" steps),
       the `cacheStore` service `CacheInvalidateable` needs, and any changed
       generation keys or `Touchable` behavior.
