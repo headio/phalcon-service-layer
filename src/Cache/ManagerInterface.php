@@ -15,7 +15,7 @@ use Closure;
 use DateInterval;
 
 /**
- * @deprecated since 5.2, removed in 6.0: cache with Cache\Store instead,
+ * @deprecated since 5.2, removed in 7.0: cache with Cache\Store instead,
  *     which names its keys (see "Cache store" in the README).
  */
 interface ManagerInterface

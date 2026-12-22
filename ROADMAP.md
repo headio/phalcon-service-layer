@@ -1,7 +1,10 @@
-# Roadmap: 6.0
+# Roadmap: 7.0
 
-6.0 makes the cache store the only way to cache, removes what 5.x
-deprecated, and moves the PHP floor to 8.3. The work done for 5.0 (Docker,
+This roadmap was written for 6.0. **6.0.0 was released on 2026-12-22 with
+only Phase 1, the PHP 8.3 floor:** its release PR was merged by hand while
+the auto-merge was paused, before Phase 2 began. 6.0.0 stays as published,
+and the rest becomes **7.0**: it makes the cache store the only way to
+cache and removes what 5.x deprecated. The work done for 5.0 (Docker,
 GitHub Actions, release-please, one `main` branch) is recorded in
 [docs/roadmap-5.0.md](docs/roadmap-5.0.md).
 
@@ -13,7 +16,7 @@ dependency order.
 
 - **Released:** v5.2.0. It added the cache store (`Cache\Store`, keys like
   `user.5.roles`), the `revision` counter (`Revisionable`), `Touchable`, and
-  deprecated query caching for removal in 6.0.
+  deprecated query caching, then for removal in 6.0, now in 7.0.
 - **Deprecated in 5.2, to remove:** `Cache\Manager`, `Cache\ManagerInterface`,
   `Listener\CacheListener` and `Repository\Traits\CacheableTrait`. In the
   tests, they account for the `CacheableRole` and `CacheableUser` stubs, the
@@ -31,19 +34,22 @@ dependency order.
   ships without `pecl`, which the Dockerfile installs Phalcon, redis and pcov
   with (tried 2026-12-22), so 8.6 isn't tested yet.
 
-## How 6.0 gets released
+## How 7.0 gets released
 
 release-please merges its release PR as soon as its check passes. Merged as
-it is, the first `feat!` would release 6.0.0 at once, before the rest of 6.0
-landed. So:
+it is, the first `feat!` would release a major version at once, before the
+rest landed. So:
 
-- Phase 0 adds a switch that pauses the auto-merge. While 6.0 is in progress
-  the release PR stays open and collects the changes. Its version becomes
-  6.0.0 with the first breaking change.
-- 6.0.0 is released by merging that PR once Phase 5 is done.
-- While paused, every merged `fix` also waits for 6.0.0. If a 5.x fix can't
-  wait, branch `5.x` from `v5.2.0` for it, with release-please targeting that
-  branch, and delete the branch afterwards.
+- Phase 0 added a switch that pauses the auto-merge. While 7.0 is in
+  progress the release PR stays open and collects the changes. Its version
+  becomes 7.0.0 with the first breaking change.
+- Paused, the release PR can still be merged by hand, which is how 6.0.0
+  went out early. The workflow is to keep it a draft while paused, which
+  GitHub won't merge (see Phase 0).
+- 7.0.0 is released by merging that PR once Phase 5 is done.
+- While paused, every merged `fix` also waits for 7.0.0. If a 6.x fix can't
+  wait, branch `6.x` from `v6.0.0` for it, with release-please targeting
+  that branch, and delete the branch afterwards.
 
 ## Phase 0: Prepare, in 5.x
 
@@ -55,13 +61,18 @@ Non-breaking, so these release as 5.x.
       release-please still opens and updates the release PR. Add the same
       switch to phalcon-bootstrap's workflow, to keep the two in step.
 - [x] `feat: deprecate CriteriaInterface::getCacheParams()`, for removal in
-      6.0 (#25), released as 5.3.0 on 2026-12-22, the last 5.x feature
+      6.0, now 7.0 (#25), released as 5.3.0 on 2026-12-22, the last 5.x feature
       release.
 - [x] Decide the open questions (2026-12-22): see "Decisions" below.
 - [x] Set `RELEASE_AUTOMERGE=false` once 5.3.0 is out (2026-12-22). From
-      here, the release PR collects 6.0 until it's merged by hand.
+      here, the release PR collects the next major until it's merged by
+      hand.
+- [ ] `ci: keep the release PR a draft while the auto-merge is paused`, so
+      it can't be merged by accident, and use the action's `pr` output in the
+      paused step too (its notice said "none yet" for the PR the run had just
+      opened). In both repos.
 
-## Phase 1: PHP 8.3
+## Phase 1: PHP 8.3, released as 6.0.0
 
 - [x] `feat!: require PHP 8.3`:
   - `composer.json`: `php: ^8.3`. The Phalcon floor stays ^5.23, the newest
@@ -95,14 +106,14 @@ What happens to existing caches:
 
 ## Phase 3: Cache store
 
-Breaking changes first, as only 6.0 can take them:
+Breaking changes first, as only a major release can take them:
 
 - [ ] `feat!: touch related records without saving them`, per decision 2. `Touchable` would update `revision` and `modified` with one
       UPDATE, skipping the parent's validation and behaviors, as Rails'
       `touch` does. Touches would then cascade only through `Touchable`
       itself.
 
-Additions, which can also come in 6.x:
+Additions, which can also come in 7.x:
 
 - [ ] `feat: protect fetch() from stampedes`. When an entry expires under
       load, one caller recomputes it while the others are served the old
@@ -115,7 +126,7 @@ Additions, which can also come in 6.x:
 - [ ] Test the Revisionable read-back after a failed save (the `notSaved`
       path).
 
-## Phase 4: Package split: not in 6.0 (decision 4)
+## Phase 4: Package split: not in 7.0 (decision 4)
 
 Kept for when a second project needs the store:
 
@@ -128,16 +139,16 @@ Kept for when a second project needs the store:
 
 ## Phase 5: Documentation and release
 
-- [ ] `docs: add UPGRADE-6.0.md`. From 5.x: the PHP 8.3 floor, the removed
-      classes and their replacements (the "Moving from query caching" steps),
+- [ ] `docs: add UPGRADE-7.0.md`. From 5.x and 6.x: the PHP 8.3 floor (6.0),
+      the removed classes and their replacements (the "Moving from query caching" steps),
       the `cacheStore` service `CacheInvalidateable` needs, and any changed
       generation keys or `Touchable` behavior.
-- [ ] README and CLAUDE.md: describe only what 6.0 has, and link the upgrade
+- [ ] README and CLAUDE.md: describe only what 7.0 has, and link the upgrade
       guide.
 - [ ] Set `RELEASE_AUTOMERGE` back to `true` and let the release PR merge:
-      v6.0.0, with its breaking changes listed in the release notes.
+      v7.0.0, with its breaking changes listed in the release notes.
 
-## Beyond 6.0
+## Beyond 7.0
 
 - **PHP 8.6.** Install the extensions without `pecl`: PHP's PIE installer,
   or building from source. Then find out whether Phalcon builds on 8.6, and
@@ -158,6 +169,6 @@ Taken on 2026-12-22, following the recommendations.
 3. **Cacheable by default: no.** `AbstractModel` stays as it is. A model may
    already have `getCacheKey()`, and the `revision` column a version needs is
    a schema change each application chooses.
-4. **Package split: not in 6.0.** The store stays in this package, under
+4. **Package split: not in 7.0.** The store stays in this package, under
    `Headio\Phalcon\ServiceLayer\Cache`, until a second project needs it; a
-   split with class aliases stays possible in a 6.x minor.
+   split with class aliases stays possible in a 7.x minor.

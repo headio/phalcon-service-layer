@@ -327,7 +327,7 @@ class Foo extends QueryRepository implements FooInterface
 
 #### Query caching
 
-> **Deprecated since 5.2, removed in 6.0.** Query caching (**CacheableTrait**, **CacheListener** and the cache manager) hashes each query's SQL into its key. Use the [cache store](#cache-store) instead, which names its keys. Until 6.0 the two share their model generations, so **CacheInvalidateable** refreshes both, and you can move one query at a time.
+> **Deprecated since 5.2, removed in 7.0.** Query caching (**CacheableTrait**, **CacheListener** and the cache manager) hashes each query's SQL into its key. Use the [cache store](#cache-store) instead, which names its keys. Until 6.0 the two share their model generations, so **CacheInvalidateable** refreshes both, and you can move one query at a time.
 
 Query caching is handled utilizing Phalcon's event manager.
 To get started first include the **CacheableTrait** in your repository; the **EventsAwareInterface** is implemented inside the cacheable trait.
