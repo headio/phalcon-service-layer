@@ -19,7 +19,6 @@ use function implode;
 use function is_array;
 use function microtime;
 use function preg_replace;
-use function sprintf;
 use function trim;
 
 /**
@@ -142,20 +141,18 @@ class Store implements StoreInterface
     }
 
     /**
-     * The key a model's generation is stored under.
+     * The key a model's generation is stored under, built like any other
+     * key: "generation.Stub.Domain.Model.Role".
      */
     private function generationKey(string $model): string
     {
-        return preg_replace('/[^a-zA-Z0-9-_.=\s—–-]+/u', '', $model)
-            ?? throw new InvalidArgumentException(
-                sprintf('Invalid model name "%s" for a cache key.', $model)
-            );
+        return $this->key(['generation', $model]);
     }
 
     /**
      * Combine the versions of the records in the key and the generations
      * of the models the entry depends on, readably: e.g.
-     * "user.5@1734567890;StubDomainModelRole=1734567890.1234".
+     * "user.5@r3;generation.Stub.Domain.Model.Role=1734567890.1234".
      *
      * @param array<string|int|CacheableInterface> $parts
      * @param list<class-string> $dependsOn

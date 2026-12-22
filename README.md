@@ -427,7 +427,7 @@ The store also has:
 Each entry is stored with a version. Reading it under a different version is a miss: the callback runs, and its value replaces the old one under the same key, so stale entries don't pile up. The version combines:
 
 - **the version of each record in the key.** `[$user, 'roles']` refreshes whenever the user changes;
-- **the generation of each model in `dependsOn`.** A model starts a new generation when `touch()` is called for it, or when the **CacheInvalidateable** behavior of a model that lists it runs (after a save or delete).
+- **the generation of each model in `dependsOn`.** A model starts a new generation when `touch()` is called for it, or when the **CacheInvalidateable** behavior of a model that lists it runs (after a save or delete). A generation is stored under a readable key too: `generation.App.Domain.Model.Role`.
 
 A TTL still applies: the store's default, or the `ttl` given to `fetch()`.
 
