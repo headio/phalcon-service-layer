@@ -484,6 +484,181 @@ trait CacheableTrait
 }
 ```
 
+### Cache store
+
+The cache store is a second way to cache, after Rails' `Rails.cache.fetch`: you name what you cache, and each entry carries a version that decides whether it's still fresh. Keys are readable, such as `user.5.roles`, so you can find, inspect and delete them, where query caching hashes the SQL.
+
+#### Registering the store
+
+```php
+declare(strict_types=1);
+
+namespace App\Provider;
+
+use Headio\Phalcon\ServiceLayer\Cache\Store;
+use Phalcon\Di\DiInterface;
+use Phalcon\Di\ServiceProviderInterface;
+
+class CacheStore implements ServiceProviderInterface
+{
+    public function register(DiInterface $di): void
+    {
+        $di->setShared(
+            'cacheStore',
+            function () use ($di) {
+                // the cache the cache manager uses, and a default TTL in seconds
+                return new Store($di->get('modelsCache'), 3600);
+            }
+        );
+    }
+}
+```
+
+Give the store the cache that the cache manager uses: the two then share their model versions (see below).
+
+#### Fetching
+
+`fetch()` returns the cached value for a key, or calls the callback, caches what it returns and returns that. Falsy values (`0`, `false`, `null`, `''`, `[]`) are cached too.
+
+```php
+declare(strict_types=1);
+
+namespace App\Domain\Service;
+
+use App\Domain\Model\Role;
+use App\Domain\Model\User as UserModel;
+use App\Domain\Repository\UserInterface as Repository;
+use Headio\Phalcon\ServiceLayer\Model\CriteriaInterface;
+use Phalcon\Di\Injectable;
+use Phalcon\Mvc\Model\ResultsetInterface;
+
+class User extends Injectable
+{
+    public function __construct(private Repository $repository)
+    {
+    }
+
+    /**
+     * Cached under "user.5.roles"; refreshed whenever the user is saved.
+     */
+    public function getRoles(UserModel $user): ResultsetInterface
+    {
+        return $this->cacheStore->fetch(
+            [$user, 'roles'],
+            fn () => $this->repository->getRoles($user),
+        );
+    }
+
+    /**
+     * Cached under "user.admins" for 10 minutes; refreshed whenever a user
+     * or a role changes.
+     */
+    public function getAdmins(CriteriaInterface $criteria): ResultsetInterface
+    {
+        return $this->cacheStore->fetch(
+            ['user', 'admins'],
+            fn () => $this->repository->find($criteria),
+            ttl: 600,
+            dependsOn: [UserModel::class, Role::class],
+        );
+    }
+}
+```
+
+A key is built from parts: strings, numbers and cacheable records. Phalcon's cache accepts only letters, digits, `.`, `-` and `_` in a key, so the parts are joined with `.`, and `\`, `/`, `:` and spaces become dots:
+
+| Parts | Key |
+|---|---|
+| `[$user, 'roles']` | `user.5.roles` |
+| `[new User(), 'roles']` | `user.new.roles` |
+| `['user', 'admins']` | `user.admins` |
+| `['page', 2]` | `page.2` |
+| `[User::class, 'count']` | `App.Domain.Model.User.count` |
+
+The store also has:
+
+- `key($parts)`: the key the parts build, to inspect an entry;
+- `delete($parts)`: remove an entry;
+- `touch(Role::class, ...)`: start a new generation for models (see below).
+
+#### When an entry refreshes
+
+Each entry is stored with a version. Reading it under a different version is a miss: the callback runs, and its value replaces the old one under the same key, so stale entries don't pile up. The version combines:
+
+- **the version of each record in the key.** `[$user, 'roles']` refreshes whenever the user changes;
+- **the generation of each model in `dependsOn`.** A model starts a new generation when `touch()` is called for it, or when the **CacheInvalidateable** behavior or `invalidateCache()` of the cache manager invalidates it: the store and the cache manager keep their model versions under the same keys.
+
+A TTL still applies: the store's default, or the `ttl` given to `fetch()`.
+
+#### Making a model cacheable
+
+A record in a key implements **CacheableInterface**. The **CacheKeyTrait** implements it: the key is the model's source and primary key (`user.5`, or `user.new` before it's saved), and the version is the record's `revision`.
+
+```php
+declare(strict_types=1);
+
+namespace App\Domain\Model;
+
+use Headio\Phalcon\ServiceLayer\Cache\CacheableInterface;
+use Headio\Phalcon\ServiceLayer\Model\AbstractModel;
+use Headio\Phalcon\ServiceLayer\Model\Behavior\Revisionable;
+use Headio\Phalcon\ServiceLayer\Model\Traits\CacheKeyTrait;
+use Headio\Phalcon\ServiceLayer\Model\Traits\RevisionableTrait;
+
+class User extends AbstractModel implements CacheableInterface
+{
+    use CacheKeyTrait;
+
+    use RevisionableTrait;
+
+    public function initialize(): void
+    {
+        parent::initialize();
+        $this->addBehavior(new Revisionable());
+    }
+}
+```
+
+The **Revisionable** behavior counts every save in a `revision` column, which the table needs:
+
+```sql
+ALTER TABLE `User` ADD `revision` int unsigned NOT NULL DEFAULT 0;
+```
+
+A new record starts at revision 1, and every save adds 1, including several within one second. The update increments the column in SQL (`revision = revision + 1`) and reads the result back, so two processes saving the same record at once get different revisions. Every save counts, even one that changes no other column.
+
+Without a `revision` column, CacheKeyTrait falls back to the `modified` time that **TimestampableTrait** keeps. It counts whole seconds, so a second change within the same second keeps the version, and the entry stays stale until the next change or its TTL.
+
+#### Touching related records
+
+To refresh what's cached for a record when one of its children changes, add the **Touchable** behavior to the child, naming the relations to touch, like Rails' `belongs_to :user, touch: true`:
+
+```php
+declare(strict_types=1);
+
+namespace App\Domain\Model;
+
+use Headio\Phalcon\ServiceLayer\Model\AbstractModel;
+use Headio\Phalcon\ServiceLayer\Model\Behavior\Touchable;
+
+/**
+ * @BelongsTo("user_id", "App\Domain\Model\User", "id", {"alias" : "user"})
+ */
+class Membership extends AbstractModel
+{
+    public function initialize(): void
+    {
+        parent::initialize();
+        $this->addBehavior(new Touchable(['touch' => ['user']]));
+    }
+}
+```
+
+After a membership is saved or deleted, its user is updated: a new revision, so entries keyed on the user refresh. The user's own behaviors run too, so touches cascade upwards. Two things to know:
+
+- the parent is saved through the ORM, so its validation runs;
+- statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no model events, so they don't touch.
+
 ### Pagination
 
 This library provides a cursor-based paginator adapter; see **_stub** directory inside the test directory for usage.
