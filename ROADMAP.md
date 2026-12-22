@@ -167,26 +167,19 @@ One PR, one commit per item, so release-please sees the `feat!` and each
 
 ## Phase 6: Documentation
 
-- [ ] `docs: fix the CacheListener namespace in the README`. The README says
-      `Headio\Phalcon\ServiceLayer\Cache\Listener\CacheListener`. The real
-      class is `Headio\Phalcon\ServiceLayer\Listener\CacheListener`.
-- [ ] `docs: fix the README examples`. Each of these is wrong today:
-  - the `RepositoryInterface` listing declares
-    `namespace Headio\Phalcon\Repository\Repository`; it should be
-    `Headio\Phalcon\ServiceLayer\Repository`
-  - the first provider example is missing the semicolon after
-    `Factory::create(...)`
-  - the caching provider uses `new EventsManager()` without importing it
-  - the service example calls `$this->delete()` without
-    `use TransactionalTrait`, and returns nothing when the delete fails
-  - Dependencies says "PHP <=8.0.99, Phalcon 5.0.0+"; update it to the new
-    requirements
-- [ ] `docs: add a contributing section`. Copy phalcon-bootstrap's: make
-      targets, branches and commits, PR rules, releases, and working with
-      Claude Code.
-- [ ] `docs: describe Docker, CI and the release workflow in CLAUDE.md`.
-      Bring it in line with phalcon-bootstrap's CLAUDE.md, adding the MySQL
-      and Redis test dependencies.
+- [x] `docs: fix the CacheListener namespace in the README`: it is
+      `Headio\Phalcon\ServiceLayer\Listener\CacheListener`, not
+      `...\Cache\Listener\CacheListener`.
+- [x] `docs: fix the README examples`: provider namespace (`App\Provider`),
+      the missing semicolon, the `EventsManager` import, the controller's
+      namespace and import, the service's `TransactionalTrait` and its
+      `delete()` (which throws rather than returning false), the
+      `RepositoryInterface` namespace and its missing `paginateWithCursor()`,
+      the `ModelInterface` listing, and the unclosed trait excerpt. Every PHP
+      block passes `php -l` but the signatures-only CacheListener listing.
+- [x] `docs: add a contributing section`: phalcon-bootstrap's, with the MySQL
+      and Redis services, `make down` and `.env`.
+- [x] `docs: bring CLAUDE.md in line with phalcon-bootstrap's`.
 
 ## Follow-ups
 

@@ -1,10 +1,12 @@
 # CLAUDE.md
 
+Guidance for Claude Code when working in this repository. [README.md](README.md) explains the library to its users; this file holds the rules for changing it.
+
 ## What this is
 
 `headio/phalcon-service-layer` is a small PHP **library** (not an app) that adds a repository/service layer on top of Phalcon 5's active-record ORM. Controllers call **services** (business logic). Services call **repositories** (all queries live there). Models still save themselves, because Phalcon is active record. The goal is testability and keeping logic out of controllers.
 
-- PHP `^8.2`, `ext-phalcon ^5.23`, `ext-mbstring`. The Docker image builds Phalcon 5.24.1; CI (Phase 3) will use the prebuilt 5.23 on PHP 8.5, hence the floor.
+- PHP `^8.2`, `ext-phalcon ^5.23`, `ext-mbstring`. The Docker image builds Phalcon 5.24.1; CI uses `setup-php`'s prebuilt Phalcon, which on PHP 8.5 is 5.23, hence the floor.
 - PSR-4: `Headio\Phalcon\ServiceLayer\` → `src/`
 - License MIT.
 - `vendor/`, `composer.lock`, `composer.lock.php*` and `.env` are not committed.
@@ -73,6 +75,8 @@ make down       # stop mysql and redis; the next run reloads the dump
 - Psalm checks `src/` (`psalm.xml`); php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP82Migration`.
 - A bug fix comes with a test that fails without it.
 - Keep queries in repositories and business logic in services. Controllers only talk to services.
+- Throw the library's own exceptions (`src/Exception/`, all implementing `ExceptionInterface`), not bare `\Exception` or `\RuntimeException`.
+- Keep the README's examples in step with the code: they are the library's documentation. Each PHP block should pass `php -l`, except listings that show signatures only.
 
 ## Git and releases
 
