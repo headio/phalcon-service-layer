@@ -42,6 +42,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createCriteria(): CriteriaInterface
     {
         $model = $this->getModel();
@@ -54,6 +55,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createBuilder(?array $params = null): BuilderInterface
     {
         $builder = $this->modelsManager->createBuilder($params);
@@ -64,6 +66,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function fetchColumn(CriteriaInterface $criteria): mixed
     {
         $query = $criteria->createBuilder()->getQuery();
@@ -79,6 +82,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function find(CriteriaInterface $criteria): ResultsetInterface
     {
         $query = $criteria->createBuilder()->getQuery();
@@ -89,6 +93,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function findByPk(int $id): ModelInterface
     {
         $model = $this->getModel();
@@ -105,6 +110,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
      *
      * @throws NotFoundException
      */
+    #[\Override]
     public function findFirst(CriteriaInterface $criteria): ModelInterface
     {
         $query = $criteria
@@ -124,6 +130,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function findFirstBy(string $property, mixed $value): ModelInterface
     {
         $criteria = $this
@@ -139,6 +146,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
      *
      * @throws InvalidArgumentException
      */
+    #[\Override]
     public function getModel(bool $unqualified = false): string
     {
         if (!class_exists($fqcn = $this->getModelName())) {
@@ -157,6 +165,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function paginateWithCursor(
         QueryableInterface $query,
         CriteriaInterface $criteria,
@@ -193,7 +202,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
                 'model' => $args[0],
                 'method' => 'count',
             ];
-            $params['criteria'] = $args[1]??= null;
+            $params['criteria'] = $args[1] ??= null;
 
             return $this->getRelated($prop, ...$params);
         }

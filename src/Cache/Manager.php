@@ -39,6 +39,7 @@ class Manager implements ManagerInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function appendCache(
         string $model,
         QueryInterface $query,
@@ -57,6 +58,7 @@ class Manager implements ManagerInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function invalidateCache(array $collection): void
     {
         foreach ($collection as $item) {
@@ -74,6 +76,7 @@ class Manager implements ManagerInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function fromCache(
         string $key,
         Closure $callback,
@@ -92,6 +95,7 @@ class Manager implements ManagerInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function generateKey(
         string $model,
         QueryInterface|array $criteria,
@@ -110,6 +114,7 @@ class Manager implements ManagerInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function getCache(): CacheInterface
     {
         return $this->cache;

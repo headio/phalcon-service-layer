@@ -19,6 +19,7 @@ class Timestampable extends Behavior implements BehaviorInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function notify(string $type, ModelInterface $model): void
     {
         $dt = new DateTimeImmutable('now');

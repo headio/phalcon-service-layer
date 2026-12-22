@@ -49,6 +49,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getItems(): array
     {
         if ($this->query->isBefore()) {
@@ -61,6 +62,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function renderLinks(?string $partial = null): string
     {
         return $this->view->getPartial(
@@ -78,6 +80,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getNextUrl(): ?string
     {
         if (is_null($cursor = $this->getNextCursor())) {
@@ -114,6 +117,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getPrevUrl(): ?string
     {
         if (is_null($cursor = $this->getPrevCursor())) {
@@ -140,6 +144,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getNextCursor(): ?int
     {
         if ($this->pageable) {
@@ -147,7 +152,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
                 return $this->query->getCursor();
             }
 
-            return $this->resultset->offsetGet($this->itemsPerPage-1)->id;
+            return $this->resultset->offsetGet($this->itemsPerPage - 1)->id;
         }
 
         return $this->isRewound() ? $this->resultset->getFirst()->id : null;
@@ -156,6 +161,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getPrevCursor(): ?int
     {
         if (!$this->query->isPaging()) {
@@ -172,14 +178,16 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isFirst(): bool
     {
-        return (!$this->query->isBefore() && !$this->query->isAfter()) ?? false;
+        return !$this->query->isBefore() && !$this->query->isAfter();
     }
 
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isPageable(): bool
     {
         return $this->pageable;
@@ -188,14 +196,16 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isRewound(): bool
     {
-        return ($this->query->isBefore() && !$this->pageable) ?? false;
+        return $this->query->isBefore() && !$this->pageable;
     }
 
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function toArray(): array
     {
         $items = $this->items;
@@ -216,6 +226,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function jsonSerialize(): mixed
     {
         return $this->toArray();
@@ -224,6 +235,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function toJson(int $flags = 0): string|bool
     {
         $options = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | $flags;

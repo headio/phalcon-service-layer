@@ -25,6 +25,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function eq(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $value, Condition::EQUAL, $type);
@@ -35,6 +36,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function getCacheParams(): array
     {
         $params = array_filter(
@@ -49,6 +51,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function gt(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $value, Condition::GREATER_THAN, $type);
@@ -59,6 +62,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function gte(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $value, Condition::GREATER_THAN_OR_EQUAL, $type);
@@ -69,6 +73,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function in(string $column, array $values, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $values, Condition::IN, $type);
@@ -79,6 +84,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function isNull(string $column, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, null, Condition::IS_NULL, $type);
@@ -89,6 +95,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function isNotNull(string $column, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, null, Condition::IS_NOT_NULL, $type);
@@ -99,6 +106,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function like(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, '%' . $value . '%', Condition::LIKE, $type);
@@ -109,6 +117,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function lt(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $value, Condition::LESS_THAN, $type);
@@ -119,6 +128,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function lte(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $value, Condition::LESS_THAN_OR_EQUAL, $type);
@@ -129,6 +139,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function notEq(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $value, Condition::NOT_EQUAL, $type);
@@ -139,6 +150,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function notLike(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, '%' . $value . '%', Condition::NOT_LIKE, $type);
@@ -149,6 +161,7 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function notIn(string $column, array $values, string $type = Condition::AND): CriteriaInterface
     {
         $this->addCondition($column, $values, Condition::NOT_IN, $type);

@@ -21,6 +21,7 @@ class Query implements QueryableInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function getCursor(): int
     {
         return $this->cursor;
@@ -29,6 +30,7 @@ class Query implements QueryableInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isBefore(): bool
     {
         return $this->before;
@@ -37,6 +39,7 @@ class Query implements QueryableInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isAfter(): bool
     {
         return $this->after;
@@ -45,8 +48,9 @@ class Query implements QueryableInterface
     /**
      * @inheritDoc
      */
+    #[\Override]
     public function isPaging(): bool
     {
-        return (0 <> $this->cursor) ?? false;
+        return 0 !== $this->cursor;
     }
 }
