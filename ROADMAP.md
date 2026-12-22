@@ -108,7 +108,7 @@ What happens to existing caches:
 
 Breaking changes first, as only a major release can take them:
 
-- [ ] `feat!: touch related records without saving them`, per decision 2. `Touchable` would update `revision` and `modified` with one
+- [x] `feat!: touch related records without saving them`, per decision 2. `Touchable` would update `revision` and `modified` with one
       UPDATE, skipping the parent's validation and behaviors, as Rails'
       `touch` does. Touches would then cascade only through `Touchable`
       itself.
