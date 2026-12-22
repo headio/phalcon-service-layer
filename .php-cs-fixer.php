@@ -13,7 +13,7 @@ $config = new PhpCsFixer\Config();
 
 return $config->setRules([
     '@PSR12' => true,
-    '@PHP82Migration' => true,
+    '@PHP83Migration' => true,
     'array_syntax' => [
         'syntax' => 'short',
     ],

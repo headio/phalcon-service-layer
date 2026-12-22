@@ -18,7 +18,7 @@ Naturally, you can avoid this paradigm by integrating a data mapper (Doctrine, A
 
 ## Dependencies
 
-* PHP 8.2+
+* PHP 8.3+
 * Phalcon 5.23+
 
 ### Older versions
@@ -27,6 +27,7 @@ Releases are tagged from `main`. The old version branches (`3.x`, `4.x`, `5.x` a
 
 | Version | PHP | Phalcon |
 |---|---|---|
+| `^6.0` | 8.3+ | 5.23+ |
 | `^5.0` | 8.2+ | 5.23+ |
 | `^3.7` | 8.0 | 5 |
 | `^2.3` | 7.4 | 4.1 |
@@ -767,17 +768,17 @@ make down       # stop mysql and redis
 `make install` (run by the other targets) copies `.env.dist` to `.env` when there is none; the values in it match the compose services.
 MySQL loads `tests/_data/dump.sql` when it starts and keeps its data in memory, so `make down` resets the database.
 
-To use another PHP version, set `PHP_VERSION`, e.g. `PHP_VERSION=8.2 make build check`.
+To use another PHP version, set `PHP_VERSION`, e.g. `PHP_VERSION=8.3 make build check`.
 Each version has its own image and its own Composer lock (`composer.lock.php<version>`, not committed), so switching versions needs no other step.
 
-A change is ready when `make check` passes on PHP 8.2, the oldest version supported, and on the default. A bug fix comes with a test that fails without it.
+A change is ready when `make check` passes on PHP 8.3, the oldest version supported, and on the default. A bug fix comes with a test that fails without it.
 
 ### Branches, commits and pull requests
 
 - **One branch, `main`.** Branch off it with a typed name: `feat/…`, `fix/…`, `docs/…`, `test/…`, `refactor/…`, `ci/…` or `chore/…`, e.g. `fix/cursor-next-url`.
 - **[Conventional Commits](https://www.conventionalcommits.org).** For example `fix: keep the cursor when paging back`. Keep the subject under 72 characters, in the imperative, lowercase, with no trailing period. The type decides the next version (see below), so pick it carefully.
 - **Changes reach `main` only by pull request.** PRs are merged with a rebase, never squashed, so every commit lands on `main` as written. Nobody pushes to `main` directly or creates tags by hand.
-- **The `checks` status must pass.** It's the GitHub Actions job that runs code style and Psalm on PHP 8.2, and the tests on PHP 8.2 and 8.5, against MySQL and Redis service containers. It runs on pull requests only, in a single job, to keep Actions minutes low. A PR that changes only Markdown skips the PHP steps but still reports `checks`.
+- **The `checks` status must pass.** It's the GitHub Actions job that runs code style and Psalm on PHP 8.3, and the tests on PHP 8.3 and 8.5, against MySQL and Redis service containers. It runs on pull requests only, in a single job, to keep Actions minutes low. A PR that changes only Markdown skips the PHP steps but still reports `checks`.
 
 ### Releases
 

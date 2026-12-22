@@ -4,7 +4,7 @@
 # in: the repo is mounted at /app (docker-compose.yml), so the image only
 # changes when PHP, Phalcon or the extensions do.
 #
-# PHP_VERSION picks the PHP to test on, so `PHP_VERSION=8.2 make build check`
+# PHP_VERSION picks the PHP to test on, so `PHP_VERSION=8.3 make build check`
 # tests the oldest one supported.
 ARG PHP_VERSION=8.5
 

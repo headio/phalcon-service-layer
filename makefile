@@ -1,7 +1,7 @@
 default: help
 
 # Every target runs in the php container (docker-compose.yml). PHP_VERSION
-# picks the PHP to run on, e.g. `PHP_VERSION=8.2 make build check`; each
+# picks the PHP to run on, e.g. `PHP_VERSION=8.3 make build check`; each
 # version has its own image, phalcon-service-layer:php<version>.
 PHP_VERSION ?= 8.5
 export PHP_VERSION
