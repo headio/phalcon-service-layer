@@ -11,7 +11,6 @@ namespace Integration\Model\Behavior;
 
 use Headio\Phalcon\ServiceLayer\Model\Behavior\CacheInvalidateable;
 use Stub\Domain\Model\User as Model;
-use Stub\Service\CacheManager;
 use Phalcon\Di\FactoryDefault;
 use IntegrationTester;
 

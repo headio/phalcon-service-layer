@@ -142,9 +142,7 @@ class Store implements StoreInterface
     }
 
     /**
-     * The key a model's generation is stored under. It is the key
-     * Manager keeps its model versions under, so Manager::invalidateCache()
-     * and the CacheInvalidateable behavior start new generations here too.
+     * The key a model's generation is stored under.
      */
     private function generationKey(string $model): string
     {
