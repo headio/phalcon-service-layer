@@ -431,6 +431,21 @@ Each entry is stored with a version. Reading it under a different version is a m
 
 A TTL still applies: the store's default, or the `ttl` given to `fetch()`.
 
+#### Stampede protection
+
+When a popular entry expires, every request that reads it before the first one has recomputed it recomputes it too. `raceConditionTtl` prevents that, like Rails' `race_condition_ttl`: once the entry expires, the first caller extends it by that many seconds and recomputes it, while the callers arriving meanwhile are served the expired value.
+
+```php
+$admins = $this->cacheStore->fetch(
+    ['user', 'admins'],
+    fn () => $this->repository->find($criteria),
+    ttl: 600,
+    raceConditionTtl: 10,
+);
+```
+
+Give the store a default as its third argument: `new Store($cache, 3600, 10)`. An entry whose version has changed is never served this way: stale data is, wrong data isn't. This is best effort, not a lock: callers arriving within the moment before the first one has extended the entry still recompute.
+
 #### Making a model cacheable
 
 A record in a key implements **CacheableInterface**. The **CacheKeyTrait** implements it: the key is the model's source and primary key (`user.5`, or `user.new` before it's saved), and the version is the record's `revision`.

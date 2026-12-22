@@ -222,6 +222,107 @@ class StoreCest
         $I->assertSame('after', $this->store->fetch([$user, 'roles'], fn () => 'after'));
     }
 
+    public function servesTheExpiredValueWhileOneCallerRecomputes(IntegrationTester $I): void
+    {
+        $I->wantToTest('stampede protection: callers served the expired value while the first recomputes it');
+
+        $store = $this->clockedStore($I, raceConditionTtl: 10);
+        $store::$now = 1000.0;
+        $store->fetch('probe', fn () => 'old', ttl: 60);
+
+        // fresh until it expires
+        $store::$now = 1059.0;
+        $I->assertSame('old', $store->fetch('probe', fn () => $I->fail('Recomputed while fresh.'), ttl: 60));
+
+        // expired: the first caller recomputes, and a caller arriving
+        // meanwhile is served the expired value instead of recomputing too
+        $store::$now = 1061.0;
+        $result = $store->fetch(
+            'probe',
+            function () use ($store, $I) {
+                $I->assertSame(
+                    'old',
+                    $store->fetch('probe', fn () => $I->fail('A second caller recomputed.'), ttl: 60),
+                );
+
+                return 'new';
+            },
+            ttl: 60,
+        );
+
+        $I->assertSame('new', $result);
+        $I->assertSame('new', $store->fetch('probe', fn () => $I->fail('Not cached.'), ttl: 60));
+    }
+
+    public function recomputesInEveryCallerWithoutStampedeProtection(IntegrationTester $I): void
+    {
+        $I->wantToTest('every caller recomputing an expired entry when stampede protection is off');
+
+        $store = $this->clockedStore($I);
+        $store::$now = 1000.0;
+        $store->fetch('probe', fn () => 'old', ttl: 60);
+        $store::$now = 1061.0;
+        $calls = 0;
+
+        $store->fetch(
+            'probe',
+            function () use ($store, &$calls) {
+                $calls++;
+                $store->fetch('probe', function () use (&$calls) {
+                    $calls++;
+
+                    return 'new';
+                }, ttl: 60);
+
+                return 'new';
+            },
+            ttl: 60,
+        );
+
+        $I->assertSame(2, $calls);
+    }
+
+    public function neverServesAChangedVersionAsTheExpiredValue(IntegrationTester $I): void
+    {
+        $I->wantToTest('stampede protection serving an expired value only under its own version');
+
+        $store = $this->clockedStore($I, raceConditionTtl: 10);
+        $user = User::findFirst(5);
+        $store::$now = 1000.0;
+        $store->fetch([$user, 'roles'], fn () => 'old', ttl: 60);
+
+        // the user changes, and the entry expires
+        $user->update();
+        $store::$now = 1061.0;
+        $calls = 0;
+
+        $store->fetch(
+            [$user, 'roles'],
+            function () use ($store, $user, &$calls) {
+                $calls++;
+                $store->fetch([$user, 'roles'], function () use (&$calls) {
+                    $calls++;
+
+                    return 'new';
+                }, ttl: 60);
+
+                return 'new';
+            },
+            ttl: 60,
+        );
+
+        $I->assertSame(2, $calls);
+    }
+
+    public function readsEntriesWrittenWithoutAnExpiry(IntegrationTester $I): void
+    {
+        $I->wantToTest('reading an entry written before entries recorded their expiry');
+
+        $I->getService('modelsCache')->set('probe', ['version' => '', 'data' => 'kept'], 60);
+
+        $I->assertSame('kept', $this->store->fetch('probe', fn () => $I->fail('Not read.')));
+    }
+
     public function deletesAnEntry(IntegrationTester $I): void
     {
         $I->wantToTest('deleting an entry by its parts');
@@ -231,5 +332,20 @@ class StoreCest
 
         $I->assertTrue($this->store->delete([$user, 'roles']));
         $I->assertSame('fresh', $this->store->fetch([$user, 'roles'], fn () => 'fresh'));
+    }
+
+    /**
+     * A store whose clock the test sets.
+     */
+    private function clockedStore(IntegrationTester $I, ?int $raceConditionTtl = null): Store
+    {
+        return new class ($I->getService('modelsCache'), 60, $raceConditionTtl) extends Store {
+            public static float $now = 0.0;
+
+            protected function now(): float
+            {
+                return self::$now;
+            }
+        };
     }
 }
