@@ -32,14 +32,13 @@ The phases are in dependency order.
 - [x] Add `CLAUDE.md` and `ROADMAP.md` to `main` by PR (#5).
 - [x] Create `main` from the head of `5.x` (`0562494`) and push it.
 - [x] Make `main` the default branch on GitHub.
-- [ ] Set up the repository the way phalcon-bootstrap is set up:
+- [x] Set up the repository the way phalcon-bootstrap is set up:
   - [x] allow rebase merges only (no squash or merge commits), and delete
         branches once merged
   - [x] enable auto-merge
   - [x] protect `main`: changes only by PR (no approvals needed), linear
         history, no force pushes or deletions, admins exempt
-  - [ ] require the `checks` status. This waits for Phase 3, once `checks`
-        exists.
+  - [x] require the `checks` status (done in Phase 3)
   - [x] add the `RELEASE_PLEASE_TOKEN` secret, a PAT with `contents` and
         `pull-requests` write access
 - [x] Confirm that the Packagist GitHub webhook is active, so new tags are
@@ -124,26 +123,28 @@ One PR, one commit per item, so release-please sees the `feat!` and each
 - [x] Delete `.travis.yml`, `.ci/` and `tests/.coveralls.yml`.
 - [x] Replace the Travis and Coveralls badges with the CI and Packagist
       badges.
-- [ ] Require the `checks` status in the protection for `main`, once it has
-      reported on this PR.
+- [x] Require the `checks` status in the protection for `main`. It passed on
+      #8 in about a minute, with every step run.
 
 ## Phase 4: Automate releases with release-please
 
 `ci: release with release-please`
 
-- [ ] `release-please-config.json`: copy phalcon-bootstrap's config.
+- [x] `release-please-config.json`: phalcon-bootstrap's config.
   - `release-type: php`, `include-component-in-tag: false`
-  - `bootstrap-sha` = the head of `5.x`
+  - `bootstrap-sha` = the head of `5.x` (`0562494`), so the first changelog
+    covers every commit since `v3.7.0`
   - the same changelog sections, with `chore`, `docs`, `test`, `ci` and
     `refactor` hidden
-- [ ] `.release-please-manifest.json`: `{ ".": "3.7.0" }`.
-- [ ] `.github/workflows/release-please.yml`: copy phalcon-bootstrap's
-      workflow, which runs on push to `main`, uses the PAT, and auto-merges
-      the release PR found by its `autorelease: pending` label.
-- [ ] Set `release-as: 5.0.0` for the first release from `main` (decided
-      2026-12-22), and remove it once 5.0.0 is tagged, as phalcon-bootstrap
-      did.
-- [ ] Let release-please create `CHANGELOG.md`. Nobody edits it or the
+- [x] `.release-please-manifest.json`: `{ ".": "3.7.0" }`, matching the last
+      tag, so the 5.0.0 entry compares `v3.7.0...v5.0.0`.
+- [x] `.github/workflows/release-please.yml`: phalcon-bootstrap's workflow,
+      which runs on push to `main`, uses `RELEASE_PLEASE_TOKEN`, and
+      auto-merges the release PR found by its `autorelease: pending` label.
+- [x] `release-as: 5.0.0` for the first release from `main`.
+- [ ] Once 5.0.0 is tagged: `chore: stop pinning the release version to
+      5.0.0`, which removes `release-as`.
+- [x] release-please creates and owns `CHANGELOG.md`. Nobody edits it or the
       manifest by hand.
 
 ## Phase 5: Retire the old branches

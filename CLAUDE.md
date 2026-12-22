@@ -6,7 +6,7 @@
 
 - PHP `^8.2`, `ext-phalcon ^5.23`, `ext-mbstring`. The Docker image builds Phalcon 5.24.1; CI (Phase 3) will use the prebuilt 5.23 on PHP 8.5, hence the floor.
 - PSR-4: `Headio\Phalcon\ServiceLayer\` → `src/`
-- License MIT. Work happens on `main`, the default branch. Changes reach it only by pull request, merged with a rebase (squash and merge commits are disabled). The old version branches are still on GitHub until Phase 5 of [ROADMAP.md](ROADMAP.md) removes them.
+- License MIT.
 - `vendor/`, `composer.lock`, `composer.lock.php*` and `.env` are not committed.
 
 ## Layout (`src/`)
@@ -73,3 +73,11 @@ make down       # stop mysql and redis; the next run reloads the dump
 - Psalm checks `src/` (`psalm.xml`); php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP82Migration`.
 - A bug fix comes with a test that fails without it.
 - Keep queries in repositories and business logic in services. Controllers only talk to services.
+
+## Git and releases
+
+- Branch off `main` with a typed name (`feat/…`, `fix/…`, `chore/…`, …) and commit with Conventional Commits. release-please computes versions from them: `fix` gives a patch, `feat` a minor, `!` or `BREAKING CHANGE:` a major; `docs`, `test`, `ci`, `chore` and `refactor` alone release nothing.
+- Changes reach `main` only by PR, merged with rebase (not squash), once `checks` passes. Never push to `main`, and never run `git tag`.
+- Each merge to `main` updates the release PR (`chore(main): release x.y.z`), which merges itself once its check reports. That tags `vX.Y.Z`, publishes a GitHub release, and Packagist picks up the tag.
+- release-please owns `CHANGELOG.md` and the version in `.release-please-manifest.json`. Don't edit them by hand.
+- The old version branches (`3.x`, `3.4`, `4.x`, `4.1`, `5.x`, `5.0`) are still on GitHub until Phase 5 of [ROADMAP.md](ROADMAP.md) removes them; their tags stay. Releases from 5.0.0 on are tagged from `main`.
