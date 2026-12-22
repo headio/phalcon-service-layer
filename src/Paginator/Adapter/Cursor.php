@@ -216,7 +216,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     /**
      * @inheritDoc
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         return $this->toArray();
     }
