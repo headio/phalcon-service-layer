@@ -47,6 +47,15 @@ make down       # stop mysql and redis; the next run reloads the dump
 - MySQL keeps its data in tmpfs, so `make down` resets it to `tests/_data/dump.sql`.
 - A change is done when `make check` passes on PHP 8.2 (the oldest supported) and on the default.
 
+## CI
+
+`.github/workflows/ci.yml` is one job, `checks`, built to spend as few Actions minutes as possible. Keep it that way:
+
+- It runs on pull requests only (and by hand), never on push to `main`: a rebase merge puts the tested tree on `main`.
+- One runner tests PHP 8.2 (style, Psalm, tests) and then 8.5 (tests). Don't turn it into a matrix: each job is billed rounded up to a minute.
+- Phalcon comes prebuilt from `setup-php` (`phalcon5`), never compiled in CI. MySQL and Redis are service containers of the same job; a step loads `tests/_data/dump.sql` and writes `.env` from `.env.dist` with the hosts set to `127.0.0.1`.
+- Docs-only and release-please PRs skip the PHP steps but still report `checks`, which branch protection requires. Skip work in steps, never with a job-level `if:` or a `paths` filter, or the required check never reports.
+
 ## Tests
 
 - Codeception 5 with the `Phalcon5` module. Tests are plain PHPUnit methods with Verify 3 (`expect($x)->toEqual(…)`, `->toBeInstanceOf(…)`, `->toBeTrue()`) or PHPUnit asserts. No Specify: it's unmaintained and breaks on PHP 8.4+. Suites: `unit` (`tests/unit`, PHPUnit-style `*Test.php`) and `integration` (`tests/integration`, `*Cest.php`).

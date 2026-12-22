@@ -2,7 +2,7 @@
 
 A simple repository service implementation for Phalcon 5 projects
 
-[![Build Status](https://travis-ci.com/headio/phalcon-service-layer.svg?branch=5.x)](https://travis-ci.com/headio/phalcon-service-layer) [![Coverage Status](https://coveralls.io/repos/github/headio/phalcon-service-layer/badge.svg?branch=5.x)](https://coveralls.io/github/headio/phalcon-service-layer?branch=5.x)
+[![CI](https://github.com/headio/phalcon-service-layer/actions/workflows/ci.yml/badge.svg)](https://github.com/headio/phalcon-service-layer/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/headio/phalcon-service-layer)](https://packagist.org/packages/headio/phalcon-service-layer)
 
 ## Introduction
 
