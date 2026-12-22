@@ -34,12 +34,18 @@ interface StoreInterface
      *
      * @param string|int|CacheableInterface|array<string|int|CacheableInterface> $key
      * @param list<class-string> $dependsOn model classes whose changes invalidate the entry
+     * @param int|null $raceConditionTtl stampede protection, like Rails'
+     *     race_condition_ttl: once the entry expires, the first caller
+     *     extends it by this many seconds and recomputes it, while other
+     *     callers are served the expired value meanwhile. Null uses the
+     *     store's default; 0 turns it off.
      */
     public function fetch(
         string|int|CacheableInterface|array $key,
         Closure $callback,
         DateInterval|int|null $ttl = null,
         array $dependsOn = [],
+        ?int $raceConditionTtl = null,
     ): mixed;
 
     /**

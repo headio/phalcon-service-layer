@@ -13,10 +13,12 @@ use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
 use Phalcon\Cache\CacheInterface;
 use Closure;
 use DateInterval;
+use DateTimeImmutable;
 
 use function array_key_exists;
 use function implode;
 use function is_array;
+use function max;
 use function microtime;
 use function preg_replace;
 use function trim;
@@ -29,9 +31,16 @@ use function trim;
  */
 class Store implements StoreInterface
 {
+    /**
+     * @param DateInterval|int|null $ttl the default TTL of an entry
+     * @param int|null $raceConditionTtl the default stampede protection: for
+     *     how many seconds an expired entry may still be served while one
+     *     caller recomputes it (see fetch())
+     */
     public function __construct(
         private CacheInterface $cache,
         private DateInterval|int|null $ttl = null,
+        private ?int $raceConditionTtl = null,
     ) {
     }
 
@@ -44,31 +53,84 @@ class Store implements StoreInterface
         Closure $callback,
         DateInterval|int|null $ttl = null,
         array $dependsOn = [],
+        ?int $raceConditionTtl = null,
     ): mixed {
         $parts = is_array($key) ? $key : [$key];
         $name = $this->key($parts);
         $version = $this->version($parts, $dependsOn);
+        $seconds = $this->seconds($ttl ?? $this->ttl);
+        $race = max(0, $raceConditionTtl ?? $this->raceConditionTtl ?? 0);
         $entry = $this->cache->get($name);
 
-        // An entry is [version, data]: Phalcon's storage mangles bare falsy
-        // values, and the version decides whether the entry is still fresh.
+        // An entry is [version, data, expires]: Phalcon's storage mangles
+        // bare falsy values, the version decides whether the entry still
+        // describes the data, and `expires` (absent in entries written
+        // before it existed) when it stops being fresh.
         if (
             is_array($entry)
             && array_key_exists('version', $entry)
             && array_key_exists('data', $entry)
             && $entry['version'] === $version
         ) {
-            return $entry['data'];
+            $expires = $entry['expires'] ?? null;
+
+            if ($expires === null || $this->now() < $expires) {
+                return $entry['data'];
+            }
+
+            // Expired, and kept only for the race window: give the entry a
+            // little longer, so callers arriving while this one recomputes
+            // are served it instead of all recomputing at once. A changed
+            // version never gets here; stale data is served, wrong data
+            // isn't.
+            if ($race > 0) {
+                $this->write($name, $version, $entry['data'], $race, 0);
+            }
         }
 
         $data = $callback();
-        $this->cache->set(
-            $name,
-            ['version' => $version, 'data' => $data],
-            $ttl ?? $this->ttl,
-        );
+        $this->write($name, $version, $data, $seconds, $race);
 
         return $data;
+    }
+
+    /**
+     * Return the current time, in seconds; tests replace it.
+     */
+    protected function now(): float
+    {
+        return microtime(true);
+    }
+
+    /**
+     * Store an entry fresh for $seconds (or until evicted, for null), and
+     * kept in the cache $race seconds longer for stampede protection.
+     */
+    private function write(string $name, string $version, mixed $data, ?int $seconds, int $race): void
+    {
+        $this->cache->set(
+            $name,
+            [
+                'version' => $version,
+                'data' => $data,
+                'expires' => $seconds === null ? null : $this->now() + $seconds,
+            ],
+            $seconds === null ? null : $seconds + $race,
+        );
+    }
+
+    /**
+     * Return a TTL in seconds, or null for none.
+     */
+    private function seconds(DateInterval|int|null $ttl): ?int
+    {
+        if ($ttl instanceof DateInterval) {
+            $now = new DateTimeImmutable('@0');
+
+            return $now->add($ttl)->getTimestamp();
+        }
+
+        return $ttl;
     }
 
     /**
