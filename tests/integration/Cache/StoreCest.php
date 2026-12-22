@@ -1,0 +1,193 @@
+<?php
+/**
+ * This source file is subject to the MIT License.
+ *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this package.
+ */
+declare(strict_types=1);
+
+namespace Integration\Cache;
+
+use Headio\Phalcon\ServiceLayer\Cache\Store;
+use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
+use IntegrationTester;
+use Stub\Domain\Model\Membership;
+use Stub\Domain\Model\Role;
+use Stub\Domain\Model\User;
+
+class StoreCest
+{
+    /**
+     * The keys these tests write. Redis isn't rolled back between tests
+     * the way the database is, so each test starts without them.
+     */
+    private const KEYS = [
+        'user.5.roles',
+        'role.labels',
+        'user.admins',
+        'probe',
+        'probe.falsy.zero',
+        'probe.falsy.false',
+        'probe.falsy.null',
+        'probe.falsy.empty-array',
+        'probe.falsy.empty-string',
+    ];
+
+    private Store $store;
+
+    public function _before(IntegrationTester $I): void
+    {
+        $this->store = new Store($I->getService('modelsCache'), 60);
+
+        foreach (self::KEYS as $key) {
+            $this->store->delete($key);
+        }
+    }
+
+    public function buildsReadableKeysFromParts(IntegrationTester $I): void
+    {
+        $I->wantToTest('building readable keys from records, strings and numbers');
+
+        $user = User::findFirst(5);
+
+        $I->assertSame('user.5.roles', $this->store->key([$user, 'roles']));
+        $I->assertSame('user.admins', $this->store->key(['user', 'admins']));
+        $I->assertSame('user.5', $this->store->key($user));
+        $I->assertSame('page.2', $this->store->key(['page', 2]));
+        $I->assertSame('user.new.roles', $this->store->key([new User(), 'roles']));
+        // separators Phalcon rejects become dots
+        $I->assertSame('Stub.Domain.Model.User.count', $this->store->key([User::class, 'count']));
+        $I->assertSame('a.b.c.d', $this->store->key('a/b:c d'));
+    }
+
+    public function rejectsAnEmptyKey(IntegrationTester $I): void
+    {
+        $I->wantToTest('rejecting parts that build no key');
+
+        $I->expectThrowable(
+            InvalidArgumentException::class,
+            fn () => $this->store->key(['', '///']),
+        );
+    }
+
+    public function callsTheCallbackOnlyOnAMiss(IntegrationTester $I): void
+    {
+        $I->wantToTest('fetching from the callback once, then from the cache');
+
+        $calls = 0;
+        $callback = function () use (&$calls) {
+            $calls++;
+
+            return ['admin', 'client'];
+        };
+
+        $I->assertSame(['admin', 'client'], $this->store->fetch('probe', $callback));
+        $I->assertSame(['admin', 'client'], $this->store->fetch('probe', $callback));
+        $I->assertSame(1, $calls);
+    }
+
+    public function cachesFalsyValuesExactly(IntegrationTester $I): void
+    {
+        $I->wantToTest('caching falsy values, which read back unchanged');
+
+        $values = [
+            'zero' => 0,
+            'false' => false,
+            'null' => null,
+            'empty-array' => [],
+            'empty-string' => '',
+        ];
+
+        foreach ($values as $label => $value) {
+            $calls = 0;
+            $callback = function () use (&$calls, $value) {
+                $calls++;
+
+                return $value;
+            };
+
+            $this->store->fetch(['probe', 'falsy', $label], $callback);
+
+            $I->assertSame($value, $this->store->fetch(['probe', 'falsy', $label], $callback), $label);
+            $I->assertSame(1, $calls, "{$label}: the callback runs once");
+        }
+    }
+
+    public function refreshesWhenTheRecordInTheKeyChanges(IntegrationTester $I): void
+    {
+        $I->wantToTest('refreshing an entry when the record in its key changes, under the same key');
+
+        $user = User::findFirst(5);
+        $this->store->fetch([$user, 'roles'], fn () => 'before');
+
+        $I->assertSame('before', $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
+
+        // a later modification time is a new version
+        $user->setModified($user->getModified()->modify('+1 minute'));
+
+        $I->assertSame('after', $this->store->fetch([$user, 'roles'], fn () => 'after'));
+        $I->assertSame('after', $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
+        // the new value replaced the old one: one key, no orphan
+        $I->assertTrue($I->getService('modelsCache')->has('user.5.roles'));
+    }
+
+    public function refreshesWhenAModelItDependsOnIsTouched(IntegrationTester $I): void
+    {
+        $I->wantToTest('refreshing an entry when a model it depends on starts a new generation');
+
+        $this->store->fetch(['role', 'labels'], fn () => 'before', dependsOn: [Role::class]);
+
+        $I->assertSame(
+            'before',
+            $this->store->fetch(['role', 'labels'], fn () => $I->fail('Not cached.'), dependsOn: [Role::class]),
+        );
+
+        $this->store->touch(Role::class);
+
+        $I->assertSame('after', $this->store->fetch(['role', 'labels'], fn () => 'after', dependsOn: [Role::class]));
+    }
+
+    public function sharesGenerationsWithTheCacheManager(IntegrationTester $I): void
+    {
+        $I->wantToTest('refreshing an entry when CacheInvalidateable invalidates a model it depends on');
+
+        $this->store->fetch(['user', 'admins'], fn () => 'before', dependsOn: [User::class]);
+
+        // Role's CacheInvalidateable behavior invalidates Role and User
+        $role = Role::findFirst(5);
+        $role->assign(['label' => 'Visitor']);
+        $role->update();
+
+        $I->assertSame('after', $this->store->fetch(['user', 'admins'], fn () => 'after', dependsOn: [User::class]));
+    }
+
+    public function refreshesWhenAChildTouchesTheRecord(IntegrationTester $I): void
+    {
+        $I->wantToTest('refreshing an entry for a record when a child with Touchable changes');
+
+        $user = User::findFirst(5);
+        $version = $user->getCacheVersion();
+        $this->store->fetch([$user, 'roles'], fn () => 'before');
+
+        $membership = new Membership();
+        $membership->assign(['role_id' => 2, 'user_id' => 5]);
+        $membership->create();
+
+        $user = User::findFirst(5);
+
+        $I->assertNotEquals($version, $user->getCacheVersion());
+        $I->assertSame('after', $this->store->fetch([$user, 'roles'], fn () => 'after'));
+    }
+
+    public function deletesAnEntry(IntegrationTester $I): void
+    {
+        $I->wantToTest('deleting an entry by its parts');
+
+        $user = User::findFirst(5);
+        $this->store->fetch([$user, 'roles'], fn () => 'cached');
+
+        $I->assertTrue($this->store->delete([$user, 'roles']));
+        $I->assertSame('fresh', $this->store->fetch([$user, 'roles'], fn () => 'fresh'));
+    }
+}

@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace Stub\Domain\Model;
 
+use Headio\Phalcon\ServiceLayer\Cache\CacheableInterface;
 use Headio\Phalcon\ServiceLayer\Model\AbstractModel as Model;
 use Headio\Phalcon\ServiceLayer\Model\Traits\PublishableTrait;
+use Headio\Phalcon\ServiceLayer\Model\Traits\CacheKeyTrait;
 use Headio\Phalcon\ServiceLayer\Model\Traits\TimestampableTrait;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Publishable;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Timestampable;
@@ -46,7 +48,7 @@ use Phalcon\Filter\Validation\Validator\Uniqueness;
  *     }
  * )
  */
-class User extends Model implements UserInterface
+class User extends Model implements UserInterface, CacheableInterface
 {
     /**
      * @Primary
@@ -68,6 +70,8 @@ class User extends Model implements UserInterface
     /**
      * Use trait for timestamp functionality.
      */
+    use CacheKeyTrait;
+
     use TimestampableTrait;
 
     /**
