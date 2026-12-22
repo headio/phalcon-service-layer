@@ -9,444 +9,132 @@ declare(strict_types=1);
 
 namespace Unit\Model;
 
+use Headio\Phalcon\ServiceLayer\Exception\OutOfRangeException;
+use Headio\Phalcon\ServiceLayer\Filter\Condition;
 use Headio\Phalcon\ServiceLayer\Model\Criteria;
-use Headio\Phalcon\ServiceLayer\Model\CriteriaInterface;
-use Stub\Domain\Model\Role;
-use Stub\Domain\Model\User;
-use Phalcon\Db\Column;
-use Mockery;
 use Module\UnitTest;
+use Phalcon\Db\Column;
+use Codeception\Attribute\DataProvider;
+use Stub\Domain\Model\Role;
 
+/**
+ * Exercises the real Criteria against the Role model's metadata: how
+ * conditions combine, how placeholders are named and how the condition
+ * type is read. tests/integration/Model/CriteriaCest.php covers each
+ * operator on its own.
+ */
 class CriteriaTest extends UnitTest
 {
-    protected function _before(): void
+    /**
+     * Each condition method, appended as the second condition:
+     * [method, arguments before the type, expression, bound value, bind type].
+     * Its placeholder ends in 1, the first condition's in 0.
+     */
+    public static function conditionMethods(): array
     {
-        parent::_before();
-    }
-
-    protected function _after(): void
-    {
-        Mockery::close();
-        parent::_after();
-    }
-
-    public function testCanAppendEqualCondition()
-    {
-        // Criteria can append an equality condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('eq')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'label',
-            'value' => 'foo',
+        return [
+            'eq' => ['eq', ['id', 3], 'id = :ID1:', 3, Column::BIND_PARAM_INT],
+            'notEq' => ['notEq', ['id', 3], 'id <> :ID1:', 3, Column::BIND_PARAM_INT],
+            'gt' => ['gt', ['id', 3], 'id > :ID1:', 3, Column::BIND_PARAM_INT],
+            'gte' => ['gte', ['id', 3], 'id >= :ID1:', 3, Column::BIND_PARAM_INT],
+            'lt' => ['lt', ['id', 3], 'id < :ID1:', 3, Column::BIND_PARAM_INT],
+            'lte' => ['lte', ['id', 3], 'id <= :ID1:', 3, Column::BIND_PARAM_INT],
+            'in' => ['in', ['id', [3, 5]], 'id IN ({ID1:array})', [3, 5], Column::BIND_PARAM_INT],
+            'notIn' => ['notIn', ['id', [3, 5]], 'id NOT IN ({ID1:array})', [3, 5], Column::BIND_PARAM_INT],
+            'isNull' => ['isNull', ['label'], 'label IS NULL', null, Column::BIND_PARAM_STR],
+            'isNotNull' => ['isNotNull', ['label'], 'label IS NOT NULL', null, Column::BIND_PARAM_STR],
+            'like' => ['like', ['label', 'adm'], 'label LIKE LOWER(:LABEL1:)', '%adm%', Column::BIND_PARAM_STR],
+            'notLike' => ['notLike', ['label', 'adm'], 'label NOT LIKE LOWER(:LABEL1:)', '%adm%', Column::BIND_PARAM_STR],
         ];
-        $m->eq($data['column'], $data['value']);
     }
 
-    public function testCanAppendGreaterThanCondition()
-    {
-        // Criteria can append a greater than comparison condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('gt')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'id',
-            'value' => 10,
-        ];
-        $m->gt($data['column'], $data['value']);
+    #[DataProvider('conditionMethods')]
+    public function testAppendsAnOrCondition(
+        string $method,
+        array $args,
+        string $expression,
+        mixed $value,
+        int $bindType,
+    ): void {
+        $criteria = $this->createCriteria()->eq('label', 'Admin');
+        $placeholder = $args[0] === 'id' ? 'ID1' : 'LABEL1';
+
+        $result = $criteria->$method(...[...$args, Condition::OR]);
+
+        expect($result)->toBe($criteria);
+        expect($criteria->getConditions())->toEqual("(label = :LABEL0:) OR ({$expression})");
+        expect($criteria->getParams()['bind'])->toEqual(['LABEL0' => 'Admin', $placeholder => $value]);
+        expect($criteria->getParams()['bindTypes'])->toEqual([
+            'LABEL0' => Column::BIND_PARAM_STR,
+            $placeholder => $bindType,
+        ]);
     }
 
-    public function testCanAppendGreaterThanEqualCondition()
-    {
-        // Criteria can append a greater than comparison condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('gte')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'id',
-            'value' => 10,
-        ];
-        $m->gte($data['column'], $data['value']);
+    #[DataProvider('conditionMethods')]
+    public function testAppendsAnAndConditionByDefault(
+        string $method,
+        array $args,
+        string $expression,
+    ): void {
+        $criteria = $this->createCriteria()->eq('label', 'Admin');
+
+        $criteria->$method(...$args);
+
+        expect($criteria->getConditions())->toEqual("(label = :LABEL0:) AND ({$expression})");
     }
 
-    public function testCanAppendLessThanCondition()
+    /**
+     * The type is matched against AND without regard to case; any other
+     * value means OR.
+     */
+    public static function conditionTypes(): array
     {
-        // Criteria can append a less than comparison condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('lt')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'id',
-            'value' => 10,
+        return [
+            'upper-case AND' => ['AND', 'AND'],
+            'lower-case and' => ['and', 'AND'],
+            'mixed-case And' => ['And', 'AND'],
+            'upper-case OR' => ['OR', 'OR'],
+            'lower-case or' => ['or', 'OR'],
+            'anything else' => ['XOR', 'OR'],
         ];
-        $m->lt($data['column'], $data['value']);
     }
 
-    public function testCanAppendLessThanEqualCondition()
+    #[DataProvider('conditionTypes')]
+    public function testReadsTheConditionType(string $type, string $operator): void
     {
-        // Criteria can append a less than or equal comparison comparison condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('lte')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'id',
-            'value' => 10,
-        ];
-        $m->lte($data['column'], $data['value']);
+        $criteria = $this->createCriteria()
+            ->eq('label', 'Admin')
+            ->eq('id', 3, $type);
+
+        expect($criteria->getConditions())->toEqual("(label = :LABEL0:) {$operator} (id = :ID1:)");
     }
 
-    public function testCanAppendNotEqualCondition()
+    public function testKeepsPlaceholdersUniqueForTheSameColumn(): void
     {
-        // Criteria can append a negation equality condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('notEq')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'label',
-            'value' => 'foo',
-        ];
-        $m->notEq($data['column'], $data['value']);
+        $criteria = $this->createCriteria()
+            ->gte('id', 2)
+            ->lte('id', 5)
+            ->notEq('id', 4);
+
+        expect($criteria->getConditions())
+            ->toEqual('((id >= :ID0:) AND (id <= :ID1:)) AND (id <> :ID2:)');
+        expect($criteria->getParams()['bind'])->toEqual(['ID0' => 2, 'ID1' => 5, 'ID2' => 4]);
     }
 
-    public function testCanAppendInCondition()
+    public function testRejectsAColumnTheModelDoesNotHave(): void
     {
-        // Criteria can append an inclusion comparison condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('in')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'id',
-            'value' => [3, 5, 7, 8, 9],
-        ];
-        $m->in($data['column'], $data['value']);
+        $this->expectException(OutOfRangeException::class);
+        $this->expectExceptionMessage('Unknown property "foo"');
+
+        $this->createCriteria()->eq('foo', 'bar');
     }
 
-    public function testCanAppendNotInCondition()
+    private function createCriteria(): Criteria
     {
-        // Criteria can append a negation inclusion comparison condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('notIn')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'id',
-            'value' => [3, 5, 7, 8, 9],
-        ];
-        $m->notIn($data['column'], $data['value']);
-    }
+        $criteria = new Criteria();
+        $criteria->setDI($this->di);
+        $criteria->setModelName(Role::class);
 
-    public function testCanAppendIsNullCondition()
-    {
-        // Criteria can append a null value condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('isNull')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'name',
-            'condition' => 'name IS NULL',
-        ];
-        $m->isNull($data['column'], $data['condition']);
-    }
-
-    public function testAppendIsNotNullCondition()
-    {
-        // Criteria can append a not null value condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('notNull')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'name',
-            'condition' => 'name IS NOT NULL',
-        ];
-        $m->notNull($data['column'], $data['condition']);
-    }
-
-    public function testAppendLikeCondition()
-    {
-        // Criteria can append a pattern match condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('like')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'label',
-            'value' => 'foo',
-        ];
-        $m->like($data['column'], $data['value']);
-    }
-
-    public function testAppendNotLikeCondition()
-    {
-        // Criteria can append a negation pattern match condition to the query criteria
-        $m = Mockery::mock(Criteria::class)
-            ->makePartial()
-            ->shouldAllowMockingProtectedMethods();
-        $m
-        ->shouldReceive('notLike')
-        ->once()
-        ->andReturn(new Criteria());
-        $m
-        ->shouldReceive('addCondition')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('mixed'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        );
-        $m
-        ->shouldReceive('buildConditionExpression')
-        ->with(
-            Mockery::type('string'),
-            Mockery::type('string'),
-            Mockery::type('string'),
-        )
-        ->andReturn(
-            Mockery::type('string'),
-        );
-        $data = [
-            'column' => 'label',
-            'value' => 'foo',
-        ];
-        $m->notLike($data['column'], $data['value']);
+        return $criteria;
     }
 }
