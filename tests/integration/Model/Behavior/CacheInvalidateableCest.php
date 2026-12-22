@@ -24,8 +24,8 @@ class CacheInvalidateableCest
         $this->behavior = new CacheInvalidateable(
             [
                 'invalidate' => [
-                    Model::class
-                ]
+                    Model::class,
+                ],
             ]
         );
     }
@@ -69,9 +69,9 @@ class CacheInvalidateableCest
             [
                 'afterDelete' => [
                     'invalidate' => [
-                        Model::class
-                    ]
-                ]
+                        Model::class,
+                    ],
+                ],
             ]
         );
         $method = $I->getClassMethod($behavior, 'mustTakeAction');

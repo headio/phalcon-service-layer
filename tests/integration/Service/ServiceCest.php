@@ -64,7 +64,7 @@ class ServiceCest
         return [
             'name' => 'Baby Doe',
             'email' => 'baby.doe@headcrumbs.io',
-            'published' => true
+            'published' => true,
         ];
     }
 }

@@ -18,7 +18,6 @@ use Module\UnitTest;
 
 class RelationshipTraitTest extends UnitTest
 {
-
     private $mock;
 
     protected function _before(): void

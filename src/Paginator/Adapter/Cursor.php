@@ -99,7 +99,7 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
             $route = implode('/', [
                 $this->route->getPattern(),
                 $definition->get('after'),
-                $cursor
+                $cursor,
             ]);
 
             return $this->url->get($route);

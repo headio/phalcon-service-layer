@@ -30,7 +30,7 @@ class CacheableTraitCest
             $eventsManager,
         );
 
-        $I->assertInstanceOf(ManagerInterface::class, $repository->getEventsManager());        
+        $I->assertInstanceOf(ManagerInterface::class, $repository->getEventsManager());
     }
 
     public function canAppendCacheDeclarationToQueryCriteria(IntegrationTester $I)
@@ -151,5 +151,3 @@ class CacheableTraitCest
         $I->assertTrue($repository->isCacheable());
     }
 }
-
-

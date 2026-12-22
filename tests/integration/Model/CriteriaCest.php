@@ -84,7 +84,7 @@ class CriteriaCest
         );
         $criteria
         ->setModelName(Role::class)
-        ->gte($data['column'],$data['value']);
+        ->gte($data['column'], $data['value']);
 
         $I->assertEquals($data['bind'], $criteria->getParams()['bind']);
         $I->assertEquals($data['bindTypes'], $criteria->getParams()['bindTypes']);
