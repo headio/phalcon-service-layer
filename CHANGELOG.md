@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0](https://github.com/headio/phalcon-service-layer/compare/v5.3.0...v6.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* PHP 8.3 is the minimum version.
+
+### Features
+
+* require PHP 8.3 ([82a0e13](https://github.com/headio/phalcon-service-layer/commit/82a0e137317f067dfc22f84521a2024a1450ec1d))
+
 ## [5.3.0](https://github.com/headio/phalcon-service-layer/compare/v5.2.0...v5.3.0) (2026-12-22)
 
 
