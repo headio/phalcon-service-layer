@@ -23,7 +23,12 @@ use DateInterval;
 use function current;
 
 /**
+ * Query caching for a repository, through the cache:* events.
+ *
  * @property \Headio\Phalcon\ServiceLayer\Cache\Manager $cacheManager
+ *
+ * @deprecated since 5.2, removed in 6.0: cache with Cache\Store instead,
+ *     which names its keys (see "Cache store" in the README).
  */
 trait CacheableTrait
 {
