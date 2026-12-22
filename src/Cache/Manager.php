@@ -31,6 +31,11 @@ use function sprintf;
  */
 class Manager implements ManagerInterface
 {
+    /**
+     * The envelope key a cached value is stored under.
+     */
+    private const DATA = '__data';
+
     public function __construct(
         private ConfigInterface $config,
         private CacheInterface $cache,
@@ -83,12 +88,18 @@ class Manager implements ManagerInterface
         Closure $callback,
         DateInterval|int|null $lifetime = null,
     ): mixed {
-        $data = $this->cache->get($key);
+        $entry = $this->cache->get($key);
 
-        if (!$data) {
-            $data = $callback();
-            $result = $this->cache->set($key, $data, $lifetime);
+        // Values are stored in an envelope: Phalcon's storage reads a bare 0
+        // back as '0' and false or null as a miss, so it can't tell a cached
+        // falsy value from no entry. An entry of any other shape, such as one
+        // written before the envelope, counts as a miss and is rewritten.
+        if (is_array($entry) && array_key_exists(self::DATA, $entry)) {
+            return $entry[self::DATA];
         }
+
+        $data = $callback();
+        $this->cache->set($key, [self::DATA => $data], $lifetime);
 
         return $data;
     }

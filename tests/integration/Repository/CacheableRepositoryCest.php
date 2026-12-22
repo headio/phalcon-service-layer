@@ -430,7 +430,11 @@ class CacheableRepositoryCest
             $this->repository->getModel(),
             $criteria,
         );
-        $resultset = $this->cacheManager->getCache()->get($key);
+        // read through the cache manager: the callback runs only on a miss
+        $resultset = $this->cacheManager->fromCache(
+            $key,
+            fn () => $I->fail('The related models were not cached.'),
+        );
 
         $I->assertInstanceOf(
             ResultsetInterface::class,
@@ -473,7 +477,11 @@ class CacheableRepositoryCest
             $this->cacheManager->getCache()->has($key)
         );
 
-        $resultset = $this->cacheManager->getCache()->get($key);
+        // read through the cache manager: the callback runs only on a miss
+        $resultset = $this->cacheManager->fromCache(
+            $key,
+            fn () => $I->fail('The related models were not cached.'),
+        );
 
         $I->assertInstanceOf(
             ResultsetInterface::class,
