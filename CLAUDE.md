@@ -4,7 +4,7 @@
 
 `headio/phalcon-service-layer` is a small PHP **library** (not an app) that adds a repository/service layer on top of Phalcon 5's active-record ORM. Controllers call **services** (business logic). Services call **repositories** (all queries live there). Models still save themselves, because Phalcon is active record. The goal is testability and keeping logic out of controllers.
 
-- PHP `>=8.0 <8.0.99` (composer platform is pinned to 8.0), `ext-phalcon >=5.1.4`, `ext-mbstring`
+- PHP `^8.2`, `ext-phalcon ^5.23`, `ext-mbstring`. The Docker image builds Phalcon 5.24.1; CI (Phase 3) will use the prebuilt 5.23 on PHP 8.5, hence the floor.
 - PSR-4: `Headio\Phalcon\ServiceLayer\` → `src/`
 - License MIT. Work happens on `main`, the default branch. Changes reach it only by pull request, merged with a rebase (squash and merge commits are disabled). The old version branches are still on GitHub until Phase 5 of [ROADMAP.md](ROADMAP.md) removes them.
 - `vendor/`, `composer.lock`, `composer.lock.php*` and `.env` are not committed.
@@ -45,11 +45,11 @@ make down       # stop mysql and redis; the next run reloads the dump
 - `make install` copies `.env.dist` to `.env` if missing, then syncs `vendor/` to `composer.lock.php<version>` (resolving it if missing). `make update` refreshes only the current version's lock.
 - Other PHP versions: `PHP_VERSION=8.2 make build check`. Each version has its own image (`phalcon-service-layer:php<version>`) and lock.
 - MySQL keeps its data in tmpfs, so `make down` resets it to `tests/_data/dump.sql`.
-- Until Phase 2 of [ROADMAP.md](ROADMAP.md) lands, `make install` fails: the PHP 8.0 platform pin rules out phalcon-bootstrap 5, which needs PHP 8.2.
+- A change is done when `make check` passes on PHP 8.2 (the oldest supported) and on the default.
 
 ## Tests
 
-- Codeception 4 with the `Phalcon5` module. Suites: `unit` (`tests/unit`, PHPUnit-style `*Test.php`) and `integration` (`tests/integration`, `*Cest.php`).
+- Codeception 5 with the `Phalcon5` module. Tests are plain PHPUnit methods with Verify 3 (`expect($x)->toEqual(…)`, `->toBeInstanceOf(…)`, `->toBeTrue()`) or PHPUnit asserts. No Specify: it's unmaintained and breaks on PHP 8.4+. Suites: `unit` (`tests/unit`, PHPUnit-style `*Test.php`) and `integration` (`tests/integration`, `*Cest.php`).
 - Both suites boot a real Phalcon app through `tests/_boot/Boot.php` and `Config.php`. Config is read from `$_SERVER`, loaded from a **`.env` file at the repo root that is not committed**. It needs `DB_*` (MySQL) and `CACHE_*` (Redis) settings; `.env.dist` has the values for the compose services.
 - Schema and fixtures: `tests/_data/dump.sql` (tables `User`, `Role`, `Role_User`, `Tag`).
 - Fixture domain code: `tests/_data/_stub/` (namespace `Stub\`). It holds example models, repositories (including `CacheableUser`/`CacheableRole`), a `User` service, DI providers and an Admin module/controller. Check these for real usage patterns, especially the cursor paginator.
@@ -59,5 +59,8 @@ make down       # stop mysql and redis; the next run reloads the dump
 
 - Every file starts with the MIT header docblock and `declare(strict_types=1);`. Global functions are imported with `use function ...;`.
 - Interfaces sit next to their implementations (`FooInterface` + `Foo`). Docblocks use `{@inheritDoc}`.
-- PHP 8.0 features only (constructor promotion, union types, `mixed`, `str_starts_with`). No enums, readonly or other 8.1+ features, since the platform is pinned to 8.0.
+- PHP 8.2 features at most (enums, readonly classes and properties are fine; no typed class constants or other 8.3+ syntax). Methods that override or implement carry `#[\Override]` (ignored before 8.3; Psalm requires it).
+- Nullable parameters say so: `?Type $x = null` or `A|B|null $x = null`, never `Type $x = null`.
+- Psalm checks `src/` (`psalm.xml`); php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP82Migration`.
+- A bug fix comes with a test that fails without it.
 - Keep queries in repositories and business logic in services. Controllers only talk to services.
