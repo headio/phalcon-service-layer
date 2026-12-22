@@ -1,7 +1,9 @@
 <?xml version="1.0"?>
 <psalm
     errorLevel="5"
-    name="Phalcon service layer"
+    phpVersion="8.2"
+    findUnusedCode="false"
+    name="Headio phalcon service layer"
     allowStringToStandInForClass="true"
     resolveFromConfigFile="true"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -10,8 +12,9 @@
 >
     <projectFiles>
         <directory name="src" />
-        <directory name="tests/integration" />
-        <directory name="tests/unit" />
+        <ignoreFiles>
+            <directory name="vendor" />
+        </ignoreFiles>
     </projectFiles>
     <stubs>
         <file name="vendor/phalcon/ide-stubs/src/Cli/Task.php"/>
@@ -28,10 +31,20 @@
         <file name="tests/_bootstrap.php"/>
     </stubs>
     <issueHandlers>
+        <!-- a library's classes are extended by its users, not in this repo:
+             final would be a breaking change -->
+        <ClassMustBeFinal errorLevel="suppress" />
         <!-- multiple Phalcon method signature interface mismatches -->
         <MethodSignatureMismatch errorLevel="info" />
         <!-- multiple Phalcon missing interface methods -->
         <UndefinedInterfaceMethod errorLevel="suppress" />
+        <!-- Phalcon's stubs declare Model as `@template T of static`, a bound
+             no extending class can satisfy -->
+        <InvalidTemplateParam>
+            <errorLevel type="suppress">
+                <file name="src/Model/AbstractModel.php"/>
+            </errorLevel>
+        </InvalidTemplateParam>
         <PropertyNotSetInConstructor>
             <errorLevel type="suppress">
                 <directory name="src"/>

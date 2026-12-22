@@ -26,6 +26,7 @@ class Factory implements FactoryInterface
      *
      * @throws InvalidArgumentException|RuntimeException
      */
+    #[\Override]
     public static function create(string $class): RepositoryInterface
     {
         if (!class_exists($class)) {

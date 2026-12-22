@@ -12,6 +12,9 @@ namespace Headio\Phalcon\ServiceLayer\Model;
 use Headio\Phalcon\ServiceLayer\Model\CriteriaInterface;
 use Phalcon\Di\DiInterface;
 
+/**
+ * @extends \Phalcon\Mvc\ModelInterface<static>
+ */
 interface ModelInterface extends \Phalcon\Mvc\ModelInterface
 {
     /**
@@ -34,5 +37,6 @@ interface ModelInterface extends \Phalcon\Mvc\ModelInterface
      * Return an instance of the query criteria pre-populated
      * with the model from which the method was called in.
      */
+    #[\Override]
     public static function query(?DiInterface $container = null): CriteriaInterface;
 }

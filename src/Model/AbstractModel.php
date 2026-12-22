@@ -19,6 +19,9 @@ use Phalcon\Mvc\Model;
 
 use function sprintf;
 
+/**
+ * @extends Model<static>
+ */
 abstract class AbstractModel extends Model implements ModelInterface
 {
     /**
@@ -37,6 +40,7 @@ abstract class AbstractModel extends Model implements ModelInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function getPrimaryKey(): string
     {
         return $this->getDI()->get('modelsMetadata')->getIdentityField($this);
@@ -47,6 +51,7 @@ abstract class AbstractModel extends Model implements ModelInterface
      *
      * @throws OutOfRangeException
      */
+    #[\Override]
     public function getPropertyBindType(string $property): int
     {
         static $metaData = null;
@@ -67,6 +72,7 @@ abstract class AbstractModel extends Model implements ModelInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function getValidationErrors(): array
     {
         $errors = [];
@@ -87,6 +93,7 @@ abstract class AbstractModel extends Model implements ModelInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function query(?DiInterface $container = null): CriteriaInterface
     {
         $container ??= Di::getDefault();

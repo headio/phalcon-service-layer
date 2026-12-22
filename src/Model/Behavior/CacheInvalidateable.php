@@ -18,6 +18,7 @@ class CacheInvalidateable extends Behavior implements BehaviorInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function notify(string $type, ModelInterface $model): void
     {
         $collection = $this->getOptions($type)['invalidate'] ?? $this->getOptions()['invalidate'] ?? [];
