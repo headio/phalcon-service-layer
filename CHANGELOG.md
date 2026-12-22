@@ -1,5 +1,22 @@
 # Changelog
 
+## [7.0.0](https://github.com/headio/phalcon-service-layer/compare/v6.0.0...v7.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* model generations move to `generation.<Model.Class>` keys; entries that depend on a model are recomputed once.
+* CriteriaInterface::getCacheParams() and its Criteria implementation are removed.
+* Cache\Manager, Cache\ManagerInterface, Listener\CacheListener and Repository\Traits\CacheableTrait are removed; use Cache\Store (see UPGRADE-7.0.md).
+* CacheInvalidateable needs a `cacheStore` service (Cache\Store); it no longer uses `cacheManager`.
+
+### Features
+
+* remove CriteriaInterface::getCacheParams() ([622a442](https://github.com/headio/phalcon-service-layer/commit/622a4429965477f8c3d2a92c75d5e4f4b918bb52))
+* remove query caching ([04ac7fb](https://github.com/headio/phalcon-service-layer/commit/04ac7fb5851f7a9296d4076b97efe595f41bf260))
+* require a cacheStore service for CacheInvalidateable ([00f5b42](https://github.com/headio/phalcon-service-layer/commit/00f5b4213b6d7552cd0d2ef5c987665044e385be))
+* store model generations under readable keys ([d52d494](https://github.com/headio/phalcon-service-layer/commit/d52d49455a8d2e1949dd51645cdf1172b3d7d324))
+
 ## [6.0.0](https://github.com/headio/phalcon-service-layer/compare/v5.3.0...v6.0.0) (2026-12-22)
 
 
