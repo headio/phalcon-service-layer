@@ -495,10 +495,11 @@ class Membership extends AbstractModel
 }
 ```
 
-After a membership is saved or deleted, its user is updated: a new revision, so entries keyed on the user refresh. The user's own behaviors run too, so touches cascade upwards. Two things to know:
+After a membership is saved or deleted, its user is touched: one UPDATE adds 1 to the user's `revision` and sets its `modified` time (whichever of the two columns it has), so entries keyed on the user refresh. As with Rails' `touch`, the user isn't saved through the ORM: its validation and behaviors don't run, so a touch can't fail on them. The touched user then receives an `afterTouch` event; a **Touchable** behavior of its own answers it by touching its related records in turn, so touches cascade upwards.
 
-- the parent is saved through the ORM, so its validation runs;
-- statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no model events, so they don't touch.
+`modified` is written in the column's type: a Unix timestamp in an integer column, as **TimestampableTrait** keeps it, or a date and time in a date-time column.
+
+Statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no model events, so they don't touch.
 
 ### Pagination
 
