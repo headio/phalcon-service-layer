@@ -18,8 +18,10 @@ Naturally, you can avoid this paradigm by integrating a data mapper (Doctrine, A
 
 ## Dependencies
 
-* PHP >=8.0.0 <=8.0.99
-* Phalcon 5.0.0+
+* PHP 8.2+
+* Phalcon 5.23+
+
+For PHP 8.0 and Phalcon 5, use `^3.7`.
 
 ## Installation
 
