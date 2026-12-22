@@ -7,7 +7,7 @@
 - PHP `>=8.0 <8.0.99` (composer platform is pinned to 8.0), `ext-phalcon >=5.1.4`, `ext-mbstring`
 - PSR-4: `Headio\Phalcon\ServiceLayer\` → `src/`
 - License MIT. Work happens on `main`, the default branch. Changes reach it only by pull request, merged with a rebase (squash and merge commits are disabled). The old version branches are still on GitHub until Phase 5 of [ROADMAP.md](ROADMAP.md) removes them.
-- Run `composer install` first; `vendor/` and `composer.lock` are not committed.
+- `vendor/`, `composer.lock`, `composer.lock.php*` and `.env` are not committed.
 
 ## Layout (`src/`)
 
@@ -30,18 +30,27 @@ Services that use the library rely on Phalcon DI services by name: `modelsManage
 
 ## Commands
 
+Everything runs in Docker (`docker-compose.yml`: `php`, `mysql`, `redis`), wrapped by the `makefile`; `make help` lists the targets. Nothing needs PHP, Phalcon, MySQL or Redis on the host.
+
 ```bash
-composer install
-composer test     # codecept clean; build; run -f
-composer lint     # php-cs-fixer dry-run with diff
-composer fix      # php-cs-fixer apply
-composer psalm    # static analysis on src/
+make build      # build the php image for PHP_VERSION (default 8.5); again when the Dockerfile changes
+make check      # lint (php-cs-fixer dry run), psalm, test: what CI runs
+make test       # unit + integration suites; starts mysql and redis
+make coverage   # suites with pcov coverage, written to tests/_output
+make fix        # apply the code style
+make shell      # bash in the php container, mysql and redis up
+make down       # stop mysql and redis; the next run reloads the dump
 ```
+
+- `make install` copies `.env.dist` to `.env` if missing, then syncs `vendor/` to `composer.lock.php<version>` (resolving it if missing). `make update` refreshes only the current version's lock.
+- Other PHP versions: `PHP_VERSION=8.2 make build check`. Each version has its own image (`phalcon-service-layer:php<version>`) and lock.
+- MySQL keeps its data in tmpfs, so `make down` resets it to `tests/_data/dump.sql`.
+- Until Phase 2 of [ROADMAP.md](ROADMAP.md) lands, `make install` fails: the PHP 8.0 platform pin rules out phalcon-bootstrap 5, which needs PHP 8.2.
 
 ## Tests
 
 - Codeception 4 with the `Phalcon5` module. Suites: `unit` (`tests/unit`, PHPUnit-style `*Test.php`) and `integration` (`tests/integration`, `*Cest.php`).
-- Both suites boot a real Phalcon app through `tests/_boot/Boot.php` and `Config.php`. Config is read from `$_SERVER`, loaded from a **`.env` file at the repo root that is not committed**. It needs `DB_*` (MySQL) and `CACHE_*` (e.g. redis/memcached) settings, so integration tests need a live DB and cache server.
+- Both suites boot a real Phalcon app through `tests/_boot/Boot.php` and `Config.php`. Config is read from `$_SERVER`, loaded from a **`.env` file at the repo root that is not committed**. It needs `DB_*` (MySQL) and `CACHE_*` (Redis) settings; `.env.dist` has the values for the compose services.
 - Schema and fixtures: `tests/_data/dump.sql` (tables `User`, `Role`, `Role_User`, `Tag`).
 - Fixture domain code: `tests/_data/_stub/` (namespace `Stub\`). It holds example models, repositories (including `CacheableUser`/`CacheableRole`), a `User` service, DI providers and an Admin module/controller. Check these for real usage patterns, especially the cursor paginator.
 - Coverage covers `src/*` except `src/Exception/*`.

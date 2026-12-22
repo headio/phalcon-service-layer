@@ -1,0 +1,54 @@
+# Three services: php runs the checks against the repo mounted at /app, and
+# the tests use mysql (the test database) and redis (the model cache). The
+# makefile wraps them: `make help` lists the targets.
+#
+# The credentials and hostnames here match .env.dist, which `make install`
+# copies to .env for the tests.
+services:
+  php:
+    build:
+      context: .
+      target: dev
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    image: phalcon-service-layer:php${PHP_VERSION:-8.5}
+    volumes:
+      - .:/app
+      - composer-cache:/tmp/composer-cache
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # The schema and fixtures in tests/_data/dump.sql are loaded on first start.
+  # The data lives in tmpfs, so `make down` throws it away and the next run
+  # starts from a fresh copy of the dump. The suites roll back each test with
+  # savepoints, so the data doesn't drift while the service stays up.
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: servicelayer_test
+    volumes:
+      - ./tests/_data/dump.sql:/docker-entrypoint-initdb.d/dump.sql:ro
+    tmpfs:
+      - /var/lib/mysql
+    # Over TCP, so it only passes once the dump is loaded: the image's
+    # temporary init server accepts socket connections only.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-psecret", "--silent"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  composer-cache:
