@@ -142,8 +142,12 @@ One PR, one commit per item, so release-please sees the `feat!` and each
       which runs on push to `main`, uses `RELEASE_PLEASE_TOKEN`, and
       auto-merges the release PR found by its `autorelease: pending` label.
 - [x] `release-as: 5.0.0` for the first release from `main`.
-- [ ] Once 5.0.0 is tagged: `chore: stop pinning the release version to
-      5.0.0`, which removes `release-as`.
+- [x] 5.0.0 released on 2026-12-22 (#10). The release PR wasn't
+      auto-merged: the label lookup ran 0.4s after the label was added and
+      missed it, so it was merged by hand. The workflow now takes the PR from
+      the action's output first.
+- [x] `chore: stop pinning the release version to 5.0.0`, which removes
+      `release-as`.
 - [x] release-please creates and owns `CHANGELOG.md`. Nobody edits it or the
       manifest by hand.
 
