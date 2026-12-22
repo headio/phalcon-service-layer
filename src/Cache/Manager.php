@@ -30,7 +30,7 @@ use function sprintf;
  * Cache management component for the service layer: query caching with
  * keys hashed from the SQL and model versions.
  *
- * @deprecated since 5.2, removed in 6.0: cache with Cache\Store instead,
+ * @deprecated since 5.2, removed in 7.0: cache with Cache\Store instead,
  *     which names its keys (see "Cache store" in the README).
  */
 class Manager implements ManagerInterface
