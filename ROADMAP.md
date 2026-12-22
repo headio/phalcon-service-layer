@@ -1,5 +1,18 @@
 # Roadmap: 7.0
 
+## Status: complete (2026-12-22)
+
+- **6.0.0**: the PHP 8.3 floor (Phase 1).
+- **7.0.0**: query caching and `getCacheParams()` removed, CacheInvalidateable
+  requiring the `cacheStore` service, readable generation keys (Phase 2),
+  and UPGRADE-7.0.md (Phase 5). Its release PR was merged before the
+  Touchable change landed.
+- **7.1.0** (#35, #36): the one-UPDATE touch as a Touchable option
+  (`'save' => false`) instead of a new default, and stampede protection.
+
+What's left is the to-do list at the end. This file stays as a record of
+how 6.0 and 7.0 were made.
+
 This roadmap was written for 6.0. **6.0.0 was released on 2026-12-22 with
 only Phase 1, the PHP 8.3 floor:** its release PR was merged by hand while
 the auto-merge was paused, before Phase 2 began. 6.0.0 stays as published,
@@ -67,7 +80,8 @@ Non-breaking, so these release as 5.x.
 - [x] Set `RELEASE_AUTOMERGE=false` once 5.3.0 is out (2026-12-22). From
       here, the release PR collects the next major until it's merged by
       hand.
-- [ ] `ci: keep the release PR a draft while the auto-merge is paused`, so
+- [x] `ci: keep the release PR a draft while the auto-merge is paused` (#30,
+      headio/phalcon-bootstrap#11), so
       it can't be merged by accident, and use the action's `pr` output in the
       paused step too (its notice said "none yet" for the PR the run had just
       opened). In both repos.
@@ -108,23 +122,17 @@ What happens to existing caches:
 
 Breaking changes first, as only a major release can take them:
 
-- [x] `feat!: touch related records without saving them`, per decision 2. `Touchable` would update `revision` and `modified` with one
-      UPDATE, skipping the parent's validation and behaviors, as Rails'
-      `touch` does. Touches would then cascade only through `Touchable`
-      itself.
+- [x] `feat!: touch related records without saving them`, per decision 2
+      (#33). It merged after 7.0.0 was released, so instead of changing the
+      default it became an option for 7.1.0: `'save' => false` touches with
+      one UPDATE and fires `afterTouch`; the default still saves through the
+      ORM (#35). #33's commits are re-labelled for release-please with a
+      commit override, and `release-as: 7.1.0` makes sure of the version.
 
-Additions, which can also come in 7.x:
+Additions:
 
-- [ ] `feat: protect fetch() from stampedes`. When an entry expires under
-      load, one caller recomputes it while the others are served the old
-      value, like Rails' `race_condition_ttl`.
-- [ ] `feat: fetch several entries at once` (`fetchMulti`), in one round trip
-      where the adapter allows it.
-- [ ] Collection keys, option C of the cache key discussion: entries
-      versioned by `COUNT(*)` and `MAX(revision)`. Only for a query that is
-      expensive enough to justify an aggregate query on every read.
-- [ ] Test the Revisionable read-back after a failed save (the `notSaved`
-      path).
+- [x] `feat: protect fetch() from stampedes` (#36): `raceConditionTtl`,
+      like Rails' `race_condition_ttl`.
 
 ## Phase 4: Package split: not in 7.0 (decision 4)
 
@@ -139,15 +147,29 @@ Kept for when a second project needs the store:
 
 ## Phase 5: Documentation and release
 
-- [ ] `docs: add UPGRADE-7.0.md` (started in Phase 2 with the removals and
-      the steps for moving off query caching; Phase 3 adds its changes). From 5.x and 6.x: the PHP 8.3 floor (6.0),
-      the removed classes and their replacements (the "Moving from query caching" steps),
-      the `cacheStore` service `CacheInvalidateable` needs, and any changed
-      generation keys or `Touchable` behavior.
-- [ ] README and CLAUDE.md: describe only what 7.0 has, and link the upgrade
-      guide.
-- [ ] Set `RELEASE_AUTOMERGE` back to `true` and let the release PR merge:
-      v7.0.0, with its breaking changes listed in the release notes.
+- [x] `docs: add UPGRADE-7.0.md`: the removed classes and their
+      replacements, the steps for moving off query caching on 6.x first,
+      the `cacheStore` service CacheInvalidateable needs, the readable
+      generation keys, and the PHP 8.3 floor from 6.0.
+- [x] README and CLAUDE.md describe 7.0, and the README's version table has
+      a `^7.0` row.
+- [x] v7.0.0 released on 2026-12-22.
+
+## To do
+
+- [ ] After 7.1.0 is released: `chore: stop pinning the release version`,
+      removing `release-as: 7.1.0` from release-please-config.json, and
+      remove `RELEASE_AUTOMERGE` (the pause) for good.
+- [ ] `feat: fetch several entries at once` (`fetchMulti`), in one round trip
+      where the adapter allows it.
+- [ ] Collection keys, option C of the cache key discussion: entries
+      versioned by `COUNT(*)` and `MAX(revision)`. Only for a query that is
+      expensive enough to justify an aggregate query on every read.
+- [ ] `test: cover the Revisionable read-back after a failed save` (the
+      `notSaved` path).
+- [ ] Decide whether a future 8.0 makes `'save' => false` Touchable's
+      default, as decision 2 intended for 7.0.
+- [ ] The package split (Phase 4), when a second project needs the store.
 
 ## Beyond 7.0
 

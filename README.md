@@ -27,6 +27,7 @@ Releases are tagged from `main`. The old version branches (`3.x`, `4.x`, `5.x` a
 
 | Version | PHP | Phalcon |
 |---|---|---|
+| `^7.0` | 8.3+ | 5.23+ |
 | `^6.0` | 8.3+ | 5.23+ |
 | `^5.0` | 8.2+ | 5.23+ |
 | `^3.7` | 8.0 | 5 |
