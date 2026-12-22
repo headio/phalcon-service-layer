@@ -19,6 +19,9 @@ use Phalcon\Events\EventInterface;
 
 /**
  * This event listener provides caching functionality for repositories.
+ *
+ * @deprecated since 5.2, removed in 6.0: cache with Cache\Store instead,
+ *     which names its keys (see "Cache store" in the README).
  */
 class CacheListener
 {
