@@ -13,8 +13,10 @@ use Headio\Phalcon\ServiceLayer\Cache\CacheableInterface;
 use Headio\Phalcon\ServiceLayer\Model\AbstractModel as Model;
 use Headio\Phalcon\ServiceLayer\Model\Traits\PublishableTrait;
 use Headio\Phalcon\ServiceLayer\Model\Traits\CacheKeyTrait;
+use Headio\Phalcon\ServiceLayer\Model\Traits\RevisionableTrait;
 use Headio\Phalcon\ServiceLayer\Model\Traits\TimestampableTrait;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Publishable;
+use Headio\Phalcon\ServiceLayer\Model\Behavior\Revisionable;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Timestampable;
 use Phalcon\Filter\Filter;
 use Phalcon\Filter\Validation;
@@ -72,6 +74,9 @@ class User extends Model implements UserInterface, CacheableInterface
      */
     use CacheKeyTrait;
 
+    use RevisionableTrait;
+
+
     use TimestampableTrait;
 
     /**
@@ -93,6 +98,7 @@ class User extends Model implements UserInterface, CacheableInterface
         );
 
         $this->addBehavior(new Timestampable());
+        $this->addBehavior(new Revisionable());
         $this->addBehavior(new Publishable());
     }
 
