@@ -661,6 +661,36 @@ After a membership is saved or deleted, its user is updated: a new revision, so 
 - the parent is saved through the ORM, so its validation runs;
 - statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no model events, so they don't touch.
 
+#### Moving from query caching
+
+With query caching, the repository caches every query it runs, under a key hashed from the SQL:
+
+```php
+// repository: class User extends QueryRepository implements EventsAwareInterface { use CacheableTrait; ... }
+$admins = $repository->remember(600)->find($criteria);  // cached for 10 minutes
+$fresh = $repository->nocache()->find($criteria);       // not cached
+```
+
+With the cache store, the repository just queries, and the service decides what to cache, under which name and for how long:
+
+```php
+// repository: class User extends QueryRepository { ... }, no CacheableTrait or events manager
+$admins = $this->cacheStore->fetch(
+    ['user', 'admins'],
+    fn () => $this->repository->find($criteria),
+    ttl: 600,
+    dependsOn: [UserModel::class],
+);
+$fresh = $this->repository->find($criteria);             // not cached
+```
+
+To move a repository across:
+
+1. Register the `cacheStore` service, on the cache the cache manager uses.
+2. Wrap each query you want cached in `fetch()`, with a name and the models it reads in `dependsOn`. Models listed in **CacheInvalidateable** refresh both kinds of entry meanwhile, so this can go one query at a time.
+3. Remove **CacheableTrait** from the repository, and the **CacheListener** and events manager from its service definition.
+4. Once no repository uses query caching, remove the `cacheManager` service.
+
 ### Pagination
 
 This library provides a cursor-based paginator adapter; see **_stub** directory inside the test directory for usage.
