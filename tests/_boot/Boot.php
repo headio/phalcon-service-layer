@@ -26,6 +26,7 @@ try {
     $di = (new DiFactory($config))->createDefaultMvc();
     /** @var \Phalcon\Mvc\Application */
     $app = (new AppFactory($di))->createForMvc();
+
     return $app;
 } catch (\Throwable $e) {
     echo $e->getMessage();

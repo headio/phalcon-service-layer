@@ -32,7 +32,7 @@ abstract class AbstractModel extends Model implements ModelInterface
         self::setup(
             [
                 'castOnHydrate' => true,
-                'notNullValidations' => false
+                'notNullValidations' => false,
             ]
         );
     }

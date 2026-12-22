@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 namespace Integration\Model;
+
 use Headio\Phalcon\ServiceLayer\Model\CriteriaInterface;
 use Headio\Phalcon\ServiceLayer\Model\ModelInterface;
 use Stub\Domain\Repository\User;
@@ -40,7 +41,7 @@ class ModelCest
     public function testGetPropertyBindType(IntegrationTester $I): void
     {
         $I->wantToTest('fetching a given attribute bind type definition');
- 
+
         $modelName = $this->repository->getModel();
         $model = new $modelName();
 

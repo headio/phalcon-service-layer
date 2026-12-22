@@ -51,6 +51,7 @@ class UnitTest extends Unit
 
         if ($rc->hasProperty($name)) {
             $prop = $rc->getProperty($name);
+
             return $prop;
         }
 
@@ -70,6 +71,7 @@ class UnitTest extends Unit
 
         if ($rc->hasMethod($method)) {
             $method = $rc->getMethod($method);
+
             return $method;
         }
 

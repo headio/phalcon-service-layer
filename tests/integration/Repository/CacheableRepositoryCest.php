@@ -22,6 +22,7 @@ use Phalcon\Mvc\Model\Resultset\Simple;
 use Phalcon\Mvc\Model\QueryInterface;
 use Phalcon\Mvc\Model\Query\BuilderInterface;
 use IntegrationTester;
+
 use function current;
 use function is_int;
 
@@ -331,7 +332,7 @@ class CacheableRepositoryCest
         $I->assertTrue(
             $this->cacheManager->getCache()->has($key)
         );
-        
+
         $resultset = $this->cacheManager->getCache()->get($key);
 
         $I->assertInstanceOf(

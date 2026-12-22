@@ -42,7 +42,7 @@ return [
         'options' => [
             \PDO::ATTR_STRINGIFY_FETCHES => false,
             // Pdo\Mysql exists from PHP 8.4, and PHP 8.5 deprecates the PDO constant
-            (class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_INIT_COMMAND : \PDO::MYSQL_ATTR_INIT_COMMAND) => 'SET NAMES ' . $_SERVER['DB_CHARSET']
+            (class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_INIT_COMMAND : \PDO::MYSQL_ATTR_INIT_COMMAND) => 'SET NAMES ' . $_SERVER['DB_CHARSET'],
         ],
     ],
     'debug' => true,
@@ -50,7 +50,7 @@ return [
         'defaultAction' => 'index',
         'defaultController' => 'Index',
         'defaultControllerNamespace' => 'Stub\\Module\\Admin\\Controller',
-        'defaultModule' => 'Admin'
+        'defaultModule' => 'Admin',
     ],
     'locale' => 'en_GB',
     'logPath' => 'tests' .
@@ -70,8 +70,8 @@ return [
             'className' => 'Stub\\Module\\Admin\\Module',
             'path' => TEST_STUB_DIR . 'Module/Admin/Module.php',
             'metadata' => [
-                'controllersNamespace' => 'Stub\\Module\\Admin\\Controller'
-            ]
+                'controllersNamespace' => 'Stub\\Module\\Admin\\Controller',
+            ],
         ],
     ],
     'paginator' => [
@@ -109,5 +109,5 @@ return [
         'defaultPath' => TEST_OUTPUT_DIR . 'Module/Admin/View/',
         'compiledPath' => TEST_OUTPUT_DIR . 'Cache/Volt/',
         'compiledSeparator' => '_',
-    ]
+    ],
 ];

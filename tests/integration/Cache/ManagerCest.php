@@ -12,8 +12,9 @@ namespace Integration\Cache;
 use Stub\Domain\Repository\User as Repository;
 use Stub\Domain\Model\User as Model;
 use Phalcon\Di\DiInterface;
-use function ctype_xdigit;
 use IntegrationTester;
+
+use function ctype_xdigit;
 
 class ManagerCest
 {
@@ -149,7 +150,7 @@ class ManagerCest
         );
         $result = $service->fromCache(
             $key,
-            fn () => 'Hello data',  
+            fn () => 'Hello data',
             60,
         );
 
@@ -159,7 +160,7 @@ class ManagerCest
 
         $service->invalidateCache(
             [
-                $modelName
+                $modelName,
             ]
         );
 

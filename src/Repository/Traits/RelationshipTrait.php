@@ -242,21 +242,21 @@ trait RelationshipTrait
         }
 
         $phql = <<<EX
-DELETE FROM {$relation->getIntermediateModel()} 
-WHERE {$relation->getIntermediateFields()} = :{$relation->getIntermediateFields()}:
-AND {$relation->getIntermediateReferencedFields()} IN ({keys:array})
-EX;
+            DELETE FROM {$relation->getIntermediateModel()} 
+            WHERE {$relation->getIntermediateFields()} = :{$relation->getIntermediateFields()}:
+            AND {$relation->getIntermediateReferencedFields()} IN ({keys:array})
+            EX;
         $query = $this->modelsManager->createQuery($phql)
             ->setBindParams(
                 [
                     $relation->getIntermediateFields() => $model->getId(),
-                    'keys' => $keys
+                    'keys' => $keys,
                 ]
             )
             ->setBindTypes(
                 [
                     $relation->getIntermediateFields() => Column::BIND_PARAM_INT,
-                    'keys' => Column::BIND_PARAM_INT
+                    'keys' => Column::BIND_PARAM_INT,
                 ]
             )
         ;
