@@ -12,8 +12,10 @@ namespace Stub\Domain\Model;
 use Headio\Phalcon\ServiceLayer\Cache\CacheableInterface;
 use Headio\Phalcon\ServiceLayer\Model\AbstractModel as Model;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\CacheInvalidateable;
+use Headio\Phalcon\ServiceLayer\Model\Behavior\Revisionable;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Timestampable;
 use Headio\Phalcon\ServiceLayer\Model\Traits\CacheKeyTrait;
+use Headio\Phalcon\ServiceLayer\Model\Traits\RevisionableTrait;
 use Headio\Phalcon\ServiceLayer\Model\Traits\TimestampableTrait;
 use Phalcon\Filter\Validation;
 use Phalcon\Filter\Validation\Validator\PresenceOf;
@@ -66,6 +68,9 @@ class Role extends Model implements RoleInterface, CacheableInterface
      */
     use CacheKeyTrait;
 
+    use RevisionableTrait;
+
+
     use TimestampableTrait;
 
     /**
@@ -75,6 +80,7 @@ class Role extends Model implements RoleInterface, CacheableInterface
     {
         parent::initialize();
         $this->addBehavior(new Timestampable());
+        $this->addBehavior(new Revisionable());
         $this->addBehavior(
             new CacheInvalidateable(
                 [

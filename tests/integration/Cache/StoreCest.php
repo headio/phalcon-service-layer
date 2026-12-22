@@ -116,18 +116,21 @@ class StoreCest
 
     public function refreshesWhenTheRecordInTheKeyChanges(IntegrationTester $I): void
     {
-        $I->wantToTest('refreshing an entry when the record in its key changes, under the same key');
+        $I->wantToTest('refreshing an entry on every save of the record in its key, under the same key');
 
         $user = User::findFirst(5);
-        $this->store->fetch([$user, 'roles'], fn () => 'before');
+        $this->store->fetch([$user, 'roles'], fn () => 'revision 0');
 
-        $I->assertSame('before', $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
+        $I->assertSame('revision 0', $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
 
-        // a later modification time is a new version
-        $user->setModified($user->getModified()->modify('+1 minute'));
+        // two saves within one second: each is a new revision, so a new version
+        foreach (['revision 1', 'revision 2'] as $value) {
+            $user->update();
 
-        $I->assertSame('after', $this->store->fetch([$user, 'roles'], fn () => 'after'));
-        $I->assertSame('after', $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
+            $I->assertSame($value, $this->store->fetch([$user, 'roles'], fn () => $value));
+            $I->assertSame($value, $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
+        }
+
         // the new value replaced the old one: one key, no orphan
         $I->assertTrue($I->getService('modelsCache')->has('user.5.roles'));
     }

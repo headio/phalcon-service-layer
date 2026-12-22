@@ -17,6 +17,7 @@ CREATE TABLE `Role` (
   `label` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   `created` int(10) unsigned NOT NULL,
   `modified` int(10) unsigned NOT NULL,
+  `revision` int(10) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `UQ_2b3845356f5921ca3a9aff3ef13b9658c6e40f96` (`label`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -114,6 +115,7 @@ CREATE TABLE `User` (
   `publish_to` int(10) unsigned DEFAULT NULL,
   `created` int(10) unsigned NOT NULL,
   `modified` int(10) unsigned NOT NULL,
+  `revision` int(10) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `UQ_abf65b30ccf681c4bf021d0bc1aa6962f103b8da` (`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
