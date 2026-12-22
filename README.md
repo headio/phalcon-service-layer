@@ -27,6 +27,7 @@ Releases are tagged from `main`. The old version branches (`3.x`, `4.x`, `5.x` a
 
 | Version | PHP | Phalcon |
 |---|---|---|
+| `^8.0` | 8.3+ | 5.23+ |
 | `^7.0` | 8.3+ | 5.23+ |
 | `^6.0` | 8.3+ | 5.23+ |
 | `^5.0` | 8.2+ | 5.23+ |
@@ -511,12 +512,12 @@ class Membership extends AbstractModel
 }
 ```
 
-After a membership is saved or deleted, its user is touched, so entries keyed on the user refresh. By default the user is saved through the ORM with its `modified` time set: its validation and behaviors run (so its **Revisionable** counts a new revision), and a touch can fail on them.
+After a membership is saved or deleted, its user is touched, so entries keyed on the user refresh. A touch is one UPDATE, as with Rails' `touch`: it adds 1 to the user's `revision` and sets its `modified` time, whichever of the two columns it has, without the user's validation or behaviors, so a touch can't fail on them. `modified` is written in the column's type: a Unix timestamp in an integer column, as **TimestampableTrait** keeps it, or a date and time in a date-time column. The user then receives an `afterTouch` event.
 
-With `'save' => false`, a touch is one UPDATE instead, as with Rails' `touch`: it adds 1 to the user's `revision` and sets its `modified` time, whichever of the two columns it has, without the user's validation or behaviors, so a touch can't fail on them. `modified` is written in the column's type: a Unix timestamp in an integer column, as **TimestampableTrait** keeps it, or a date and time in a date-time column. The user then receives an `afterTouch` event.
+With `'save' => true`, the user is saved through the ORM instead, with its `modified` time set, as touches were before 8.0: its validation and behaviors run (so its **Revisionable** counts a new revision), and a touch can fail on them.
 
 ```php
-$this->addBehavior(new Touchable(['touch' => ['user'], 'save' => false]));
+$this->addBehavior(new Touchable(['touch' => ['user'], 'save' => true]));
 ```
 
 Either way, a **Touchable** behavior of the user's own cascades the touch upwards: after the user's save, or on `afterTouch`.

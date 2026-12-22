@@ -7,8 +7,11 @@
   requiring the `cacheStore` service, readable generation keys (Phase 2),
   and UPGRADE-7.0.md (Phase 5). Its release PR was merged before the
   Touchable change landed.
-- **7.1.0** (#35, #36): the one-UPDATE touch as a Touchable option
-  (`'save' => false`) instead of a new default, and stampede protection.
+- **8.0.0**: Touchable touching with one UPDATE by default (#33, decision 2).
+  Its release PR was merged before #35, which meant to make that an option
+  for a 7.1.0 instead, so 8.0.0 stands and UPGRADE-8.0.md covers it.
+- **8.1.0** (#35, #36, and the fix keeping 8.0's default): `'save' => true`
+  as the option for the ORM save of before 8.0, and stampede protection.
 
 What's left is the to-do list at the end. This file stays as a record of
 how 6.0 and 7.0 were made.
@@ -126,8 +129,9 @@ Breaking changes first, as only a major release can take them:
       (#33). It merged after 7.0.0 was released, so instead of changing the
       default it became an option for 7.1.0: `'save' => false` touches with
       one UPDATE and fires `afterTouch`; the default still saves through the
-      ORM (#35). #33's commits are re-labelled for release-please with a
-      commit override, and `release-as: 7.1.0` makes sure of the version.
+      ORM (#35). But the 8.0.0 release PR was merged first, releasing #33 as
+      the default after all; so the default stays the one UPDATE, and 8.1.0
+      adds `'save' => true` for the ORM save.
 
 Additions:
 
@@ -157,8 +161,8 @@ Kept for when a second project needs the store:
 
 ## To do
 
-- [ ] After 7.1.0 is released: `chore: stop pinning the release version`,
-      removing `release-as: 7.1.0` from release-please-config.json, and
+- [ ] After 8.1.0 is released: `chore: stop pinning the release version`,
+      removing `release-as: 8.1.0` from release-please-config.json, and
       remove `RELEASE_AUTOMERGE` (the pause) for good.
 - [ ] `feat: fetch several entries at once` (`fetchMulti`), in one round trip
       where the adapter allows it.
@@ -167,8 +171,6 @@ Kept for when a second project needs the store:
       expensive enough to justify an aggregate query on every read.
 - [ ] `test: cover the Revisionable read-back after a failed save` (the
       `notSaved` path).
-- [ ] Decide whether a future 8.0 makes `'save' => false` Touchable's
-      default, as decision 2 intended for 7.0.
 - [ ] The package split (Phase 4), when a second project needs the store.
 
 ## Beyond 7.0
