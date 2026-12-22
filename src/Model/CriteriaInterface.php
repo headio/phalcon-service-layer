@@ -20,14 +20,6 @@ interface CriteriaInterface extends PhalconCriteriaInterface
     public function eq(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface;
 
     /**
-     * Return the criteria parameters used to form part of a cache key.
-     *
-     * @deprecated since 5.3, removed in 7.0: only query caching used it. The
-     *     cache store names its keys instead (see "Cache store" in the README).
-     */
-    public function getCacheParams(): array;
-
-    /**
      * Append a greater than comparison condition to the filter criteria.
      */
     public function gt(string $column, mixed $value, string $type = Condition::AND): CriteriaInterface;

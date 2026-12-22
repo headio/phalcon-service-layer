@@ -12,9 +12,7 @@ namespace Headio\Phalcon\ServiceLayer\Model;
 use Headio\Phalcon\ServiceLayer\Filter\Condition;
 use Phalcon\Support\Helper\Str\Upper;
 use Phalcon\Mvc\Model\Criteria as PhalconCriteria;
-use ARRAY_FILTER_USE_KEY;
 
-use function array_filter;
 use function sprintf;
 use function strcasecmp;
 
@@ -31,24 +29,6 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
         $this->addCondition($column, $value, Condition::EQUAL, $type);
 
         return $this;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated since 5.3, removed in 7.0: only query caching used it. The
-     *     cache store names its keys instead (see "Cache store" in the README).
-     */
-    #[\Override]
-    public function getCacheParams(): array
-    {
-        $params = array_filter(
-            $this->params,
-            fn ($k) => $k <> 'di' && $k <> 'bindTypes',
-            ARRAY_FILTER_USE_KEY,
-        );
-
-        return $params;
     }
 
     /**
