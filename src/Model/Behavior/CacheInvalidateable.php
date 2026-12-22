@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Headio\Phalcon\ServiceLayer\Model\Behavior;
 
+use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
 use Phalcon\Mvc\Model\BehaviorInterface;
@@ -16,8 +17,7 @@ use Phalcon\Mvc\Model\BehaviorInterface;
 /**
  * After a record is saved or deleted, starts a new generation for each
  * model listed under `invalidate`, refreshing the cache store's entries
- * that depend on them (and the cache manager's queries for them). It uses
- * the `cacheStore` service when one is registered, else `cacheManager`.
+ * that depend on them. It needs a `cacheStore` service (Cache\Store).
  *
  * ```php
  * $this->addBehavior(new CacheInvalidateable(['invalidate' => [Role::class, User::class]]));
@@ -37,18 +37,16 @@ class CacheInvalidateable extends Behavior implements BehaviorInterface
             return;
         }
 
-        // Start a new generation for each model, refreshing every entry that
-        // depends on it. The cache store and the cache manager keep model
-        // generations under the same keys, so either service will do; the
-        // store is preferred, as the cache manager is deprecated.
+        // start a new generation for each model, refreshing every cache
+        // store entry that depends on it
         $di = $model->getDI();
 
-        if ($di->has('cacheStore')) {
-            $di->get('cacheStore')->touch(...$collection);
-
-            return;
+        if (!$di->has('cacheStore')) {
+            throw new RuntimeException(
+                'The CacheInvalidateable behavior needs a "cacheStore" service (Cache\\Store) in the DI container.'
+            );
         }
 
-        $di->get('cacheManager')->invalidateCache($collection);
+        $di->get('cacheStore')->touch(...$collection);
     }
 }
