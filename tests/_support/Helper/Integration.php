@@ -30,7 +30,6 @@ class Integration extends Module
 
         if ($rc->hasProperty($name)) {
             $prop = $rc->getProperty($name);
-            $prop->setAccessible(true);
             return $prop;
         }
 
@@ -53,7 +52,6 @@ class Integration extends Module
 
         if ($rc->hasMethod($method)) {
             $method = $rc->getMethod($method);
-            $method->setAccessible(true);
             return $method;
         }
 

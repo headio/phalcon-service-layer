@@ -41,7 +41,8 @@ return [
         'charset' => $_SERVER['DB_CHARSET'],
         'options' => [
             \PDO::ATTR_STRINGIFY_FETCHES => false,
-            \PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES ' . $_SERVER['DB_CHARSET']
+            // Pdo\Mysql exists from PHP 8.4, and PHP 8.5 deprecates the PDO constant
+            (class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_INIT_COMMAND : \PDO::MYSQL_ATTR_INIT_COMMAND) => 'SET NAMES ' . $_SERVER['DB_CHARSET']
         ],
     ],
     'debug' => true,
