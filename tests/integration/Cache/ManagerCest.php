@@ -178,4 +178,20 @@ class ManagerCest
             $service->getCache()->delete($key)
         );
     }
+
+    public function canGenerateCacheKeyForUnqualifiedModelName(IntegrationTester $I)
+    {
+        $I->wantToTest('generating and invalidating cache keys for a model name without a namespace');
+
+        $service = $I->getService('cacheManager');
+        $params = ['name = :name:', 'order' => 'name', 'limit' => 20];
+        $key = $service->generateKey('User', $params);
+
+        $I->assertTrue(ctype_xdigit($key));
+
+        $service->invalidateCache(['User']);
+
+        $I->assertNotEquals($key, $service->generateKey('User', $params));
+    }
+
 }
