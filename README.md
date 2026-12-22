@@ -72,7 +72,7 @@ Create a new **Foo** service dependency inside the service provider directory **
 ```php
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Provider;
 
 use App\Domain\Repository\Foo as Repository;
 use App\Domain\Service\Foo as Service;
@@ -87,7 +87,7 @@ class Foo implements ServiceProviderInterface
         $di->setShared(
             'fooService',
             function () {
-                $repository = Factory::create(Repository::class)
+                $repository = Factory::create(Repository::class);
                 $service = new Service($repository);
 
                 return $service;
@@ -143,8 +143,9 @@ class Module implements ModuleDefinitionInterface
 Now the service is in place, the controller can interact with the service layer by injecting the service into the controller via the **OnConstruct** method.
 
 ```php
-namespace App\Module\Admin\Foo;
+namespace App\Module\Admin\Controller;
 
+use App\Domain\Service\FooInterface;
 use Phalcon\Mvc\Controller;
 
 class Foo extends Controller
@@ -163,35 +164,39 @@ class Foo extends Controller
 
 ### Service layer
 
-The service layer interacts with one repository (or multiple repositories) to process the business logic. In the example below, the service calls the delete method (implementation skipped for simplicity) to remove a model instance by primary key and return to the list view.
+The service layer interacts with one repository (or multiple repositories) to process the business logic. In the example below, the service removes a model instance by primary key and returns to the list view. `delete()` comes from the library's **TransactionalTrait**: it deletes the record in a transaction of its own and throws `Phalcon\Mvc\Model\Transaction\Failed` if the delete fails, so the service only handles success.
 
 ```php
 declare(strict_types=1);
 
-namespace App\Domain\Service\Foo;
+namespace App\Domain\Service;
 
 use App\Domain\Repository\FooInterface;
 use App\Domain\Service\FooInterface as ServiceInterface;
+use Headio\Phalcon\ServiceLayer\Service\Traits\TransactionalTrait;
 use Phalcon\Di\Injectable;
 use Phalcon\Http\ResponseInterface;
 
 class Foo extends Injectable implements ServiceInterface
 {
+    use TransactionalTrait;
+
     public function __construct(private FooInterface $repository)
     {
     }
 
     /**
-     * Delete a model instance
+     * Delete a model instance and return to the list view.
+     *
+     * @throws \Phalcon\Mvc\Model\Transaction\Failed
      */
     public function deleteModel(int $id): ResponseInterface
     {
         $model = $this->repository->findByPk($id);
+        $this->delete($model);
+        $this->flashSession->notice('Task completed');
 
-        if ($this->delete($model)) {
-            $this->flashSession->notice('Task completed');
-            return $this->response->redirect(['for' => 'adminFoos']);
-        }
+        return $this->response->redirect(['for' => 'adminFoos']);
     }
 }
 ```
@@ -228,10 +233,12 @@ The abstract query repository implements the following repository interface:
 ```php
 declare(strict_types=1);
 
-namespace Headio\Phalcon\Repository\Repository;
+namespace Headio\Phalcon\ServiceLayer\Repository;
 
 use Headio\Phalcon\ServiceLayer\Model\CriteriaInterface;
 use Headio\Phalcon\ServiceLayer\Model\ModelInterface;
+use Headio\Phalcon\ServiceLayer\Paginator\Adapter\CursorInterface;
+use Headio\Phalcon\ServiceLayer\Paginator\Cursor\QueryableInterface;
 use Phalcon\Mvc\Model\ResultsetInterface;
 use Phalcon\Mvc\Model\Query\BuilderInterface;
 
@@ -278,6 +285,16 @@ interface RepositoryInterface
      * for the model managed by this repository.
      */
     public function getModel(bool $unqualified = false): string;
+
+    /**
+     * Return a collection of records using a cursor-based
+     * pagination strategy.
+     */
+    public function paginateWithCursor(
+        QueryableInterface $query,
+        CriteriaInterface $criteria,
+        int $limit,
+    ): CursorInterface;
 }
 ```
 
@@ -342,7 +359,7 @@ Then create a service provider for your service layer, or a repository if you wa
 ```php
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Provider;
 
 use App\Domain\Repository\Foo as Repository;
 use App\Domain\Service\Foo as Service;
@@ -350,6 +367,7 @@ use Headio\Phalcon\ServiceLayer\Listener\CacheListener;
 use Headio\Phalcon\ServiceLayer\Repository\Factory;
 use Phalcon\Di\ServiceProviderInterface;
 use Phalcon\Di\DiInterface;
+use Phalcon\Events\Manager as EventsManager;
 
 class Foo implements ServiceProviderInterface
 {
@@ -461,6 +479,9 @@ trait CacheableTrait
             [$key, $callable],
         );
     }
+
+    // ...
+}
 ```
 
 ### Pagination
@@ -477,9 +498,8 @@ declare(strict_types=1);
 namespace Headio\Phalcon\ServiceLayer\Model;
 
 use Phalcon\Di\DiInterface;
-use Phalcon\Mvc\Model\CriteriaInterface;
 
-interface ModelInterface
+interface ModelInterface extends \Phalcon\Mvc\ModelInterface
 {
     /**
      * Return the model primary key attribute.
