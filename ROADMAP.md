@@ -20,14 +20,16 @@ The phases are in dependency order.
   both are now dead.
 - **Test dependencies:** the tests need a live MySQL and Redis, configured
   through `.env` (template: `.env.dist`).
-- **A broken dependency:** `require-dev` pins `headio/phalcon-bootstrap: 5.x`.
-  That branch has been deleted, so `composer update` can no longer resolve it.
+- **Dependencies don't install:** `require-dev` asks for
+  `headio/phalcon-bootstrap: 5.x`, which resolves to v5.0.x, and those
+  versions need PHP 8.2. The PHP 8.0 platform pin rules them out, so
+  `composer update` fails until Phase 2.
 
 ## Phase 0: Prepare the repository
 
 - [x] Turn the local folder into a checkout of `origin/5.x`. Every tracked
       file already matched the remote; the missing dotfiles were restored.
-- [ ] Add `CLAUDE.md` and `ROADMAP.md` to `main` by PR.
+- [x] Add `CLAUDE.md` and `ROADMAP.md` to `main` by PR (#5).
 - [x] Create `main` from the head of `5.x` (`0562494`) and push it.
 - [x] Make `main` the default branch on GitHub.
 - [ ] Set up the repository the way phalcon-bootstrap is set up:
@@ -38,7 +40,7 @@ The phases are in dependency order.
         history, no force pushes or deletions, admins exempt
   - [ ] require the `checks` status. This waits for Phase 3, once `checks`
         exists.
-  - [ ] add the `RELEASE_PLEASE_TOKEN` secret, a PAT with `contents` and
+  - [x] add the `RELEASE_PLEASE_TOKEN` secret, a PAT with `contents` and
         `pull-requests` write access
 - [x] Confirm that the Packagist GitHub webhook is active, so new tags are
       picked up.
@@ -47,26 +49,30 @@ The phases are in dependency order.
 
 `chore: run the checks in Docker`
 
-- [ ] `Dockerfile`: copy it from phalcon-bootstrap (PHP CLI, Phalcon compiled
-      with `-O1 -g0`, APCu, pcov, Composer) and add the extensions this
-      library needs:
-  - `pdo_mysql`
-  - `redis`, plus `memcached` if the memcached adapter stays tested
-  - the MySQL client, for Codeception's populator
-- [ ] `docker-compose.yml` with three services:
-  - `php`: the repo bind-mounted at `/app`, as in phalcon-bootstrap
-  - `mysql`: loads `tests/_data/dump.sql` through
-    `/docker-entrypoint-initdb.d`
-  - `redis`
-- [ ] `docker/php.ini` and `.dockerignore`.
-- [ ] `makefile` with the same targets as phalcon-bootstrap: `help`, `build`,
-      `install`, `update`, `shell`, `test`, `coverage`, `lint`, `fix`,
-      `psalm`, `check`. `PHP_VERSION` selects the PHP version.
-- [ ] One Composer lock per PHP version (`composer.lock.php<version>`), not
-      committed. Add `composer.lock*` to `.gitignore`.
-- [ ] `.env.dist`: point it at the compose hostnames (`mysql`, `redis`) and
-      replace the Travis password and populator placeholders.
-      `make install` copies it to `.env` if `.env` is missing.
+- [x] `Dockerfile`: phalcon-bootstrap's (PHP CLI, Phalcon 5.24.1 compiled
+      with `-O1 -g0`, pcov, Composer), plus `pdo_mysql` and `redis` 6.3.0.
+      APCu is dropped (the annotation and metadata caches use files), and so
+      is the MySQL client (nothing runs Codeception's populator).
+- [x] `docker-compose.yml` with three services:
+  - `php`: the repo bind-mounted at `/app`, as in phalcon-bootstrap; waits
+    for the other two to be healthy
+  - `mysql` 8.4: loads `tests/_data/dump.sql` through
+    `/docker-entrypoint-initdb.d`, with its data in tmpfs
+  - `redis` 7
+- [x] `docker/php.ini` and `.dockerignore`.
+- [x] `makefile` with phalcon-bootstrap's targets (`help`, `build`, `install`,
+      `update`, `shell`, `test`, `coverage`, `lint`, `fix`, `psalm`, `check`)
+      plus `down`, which stops mysql and redis. `PHP_VERSION` selects the PHP
+      version (default 8.5). Targets that need no database skip starting it.
+- [x] One Composer lock per PHP version (`composer.lock.php<version>`), not
+      committed.
+- [x] `.env.dist`: points at the compose services and drops the Travis
+      password and the unused Codeception settings. `make install` copies it
+      to `.env` if `.env` is missing.
+- [x] Checked on PHP 8.5: the image builds, the extensions load, the dump
+      loads (four tables), and PHP reaches MySQL and Redis with the `.env`
+      settings. `make install` and `make check` can only pass after Phase 2,
+      because of the PHP 8.0 pin.
 
 ## Phase 2: Modernize the toolchain
 
@@ -74,8 +80,8 @@ This phase is a breaking change, so its first commit is a `feat!`.
 
 - [ ] `feat!: require PHP 8.2 and Phalcon 5.23`
   - `php: ^8.2`, `ext-phalcon: ^5.23`, and drop the `platform.php` pin
-  - `headio/phalcon-bootstrap: ^5.0`. This fixes the dead `5.x` pin.
-    phalcon-bootstrap 5 itself needs PHP 8.2, so the floor has to move anyway.
+  - `headio/phalcon-bootstrap: ^5.0` in place of `5.x`. phalcon-bootstrap 5
+    needs PHP 8.2, which is why the dependencies can't install today.
   - bump the dev tools to phalcon-bootstrap's versions: Codeception ^5.4,
     module-asserts ^3.3, module-phalcon5 ^2.0.1, verify ^3.4,
     php-cs-fixer ^3, Psalm ^6, Mockery ^1.6, ide-stubs ^5.24, Monolog ^3
@@ -95,7 +101,7 @@ This phase is a breaking change, so its first commit is a `feat!`.
 - [ ] `chore: stop committing generated test files`. Remove
       `tests/_support/_generated/`, `tests/coverage.xml` and the Volt cache,
       and add them to `.gitignore`.
-- [ ] `make check` passes on PHP 8.2 and 8.5.
+- [ ] `make check` passes on PHP 8.2 and 8.5 (`PHP_VERSION=8.2 make build check`).
 
 ## Phase 3: Move CI to GitHub Actions
 
@@ -112,7 +118,8 @@ This phase is a breaking change, so its first commit is a `feat!`.
     `if:` conditions, but still report `checks`
 - [ ] Add what this library needs on top: `services:` containers for `mysql`
       and `redis` on the same job (no extra billed job), a step that loads
-      `dump.sql`, and a step that writes `.env` from `.env.dist`.
+      `dump.sql`, and a step that writes `.env` from `.env.dist` with the
+      hosts set to `127.0.0.1`.
 - [ ] Delete `.travis.yml`, `.ci/` and `tests/.coveralls.yml`.
 - [ ] Replace the Travis and Coveralls badges with the Actions badge.
 - [ ] Turn on the required `checks` status in the protection for `main`
@@ -173,9 +180,6 @@ This phase is a breaking change, so its first commit is a `feat!`.
 
 ## Open decisions
 
-1. **Memcached.** Keep testing the libmemcached cache adapter (an extra
-   service and extension in Docker and CI), or test Redis only and keep
-   memcached as a `suggest`.
-2. **Coverage reporting.** Coveralls is gone. Keep coverage local
+1. **Coverage reporting.** Coveralls is gone. Keep coverage local
    (`make coverage`) as phalcon-bootstrap does, or add an upload. An upload
    costs Actions minutes.
