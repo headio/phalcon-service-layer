@@ -35,6 +35,9 @@ class Criteria extends PhalconCriteria implements CriteriaInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated since 5.3, removed in 6.0: only query caching used it. The
+     *     cache store names its keys instead (see "Cache store" in the README).
      */
     #[\Override]
     public function getCacheParams(): array

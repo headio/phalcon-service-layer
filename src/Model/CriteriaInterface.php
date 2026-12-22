@@ -21,6 +21,9 @@ interface CriteriaInterface extends PhalconCriteriaInterface
 
     /**
      * Return the criteria parameters used to form part of a cache key.
+     *
+     * @deprecated since 5.3, removed in 6.0: only query caching used it. The
+     *     cache store names its keys instead (see "Cache store" in the README).
      */
     public function getCacheParams(): array;
 
