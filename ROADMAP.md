@@ -76,32 +76,33 @@ The phases are in dependency order.
 
 ## Phase 2: Modernize the toolchain
 
-This phase is a breaking change, so its first commit is a `feat!`.
+One PR, one commit per item, so release-please sees the `feat!` and each
+`fix`.
 
-- [ ] `feat!: require PHP 8.2 and Phalcon 5.23`
-  - `php: ^8.2`, `ext-phalcon: ^5.23`, and drop the `platform.php` pin
-  - `headio/phalcon-bootstrap: ^5.0` in place of `5.x`. phalcon-bootstrap 5
-    needs PHP 8.2, which is why the dependencies can't install today.
-  - bump the dev tools to phalcon-bootstrap's versions: Codeception ^5.4,
-    module-asserts ^3.3, module-phalcon5 ^2.0.1, verify ^3.4,
-    php-cs-fixer ^3, Psalm ^6, Mockery ^1.6, ide-stubs ^5.24, Monolog ^3
-- [ ] `test: migrate the suites to Codeception 5 and drop Specify`. Specify
-      is used in `tests/unit/{Repository,Model}/*Test.php` and
-      `tests/_support/Module/UnitTest.php`.
-- [ ] `fix: declare nullable parameters explicitly`. Parameters with an
-      implicit nullable default (`Type $x = null`) are deprecated in PHP 8.4,
-      and there are about 20 of them in `QueryRepository`, `RepositoryInterface`,
-      `CacheableTrait`, `RelationshipTrait`, `Cache\Manager(Interface)`,
-      `AbstractModel`, `ModelInterface` and the HTTP and not-found exceptions.
-- [ ] `fix: add the return type to Cursor::jsonSerialize()`. It has been
-      deprecated without one since PHP 8.1.
-- [ ] `refactor: declare strict types in the exception classes`. Eight files
-      in `src/Exception/` lack it.
-- [ ] `fix: type and style issues found by Psalm 6`
-- [ ] `chore: stop committing generated test files`. Remove
-      `tests/_support/_generated/`, `tests/coverage.xml` and the Volt cache,
-      and add them to `.gitignore`.
-- [ ] `make check` passes on PHP 8.2 and 8.5 (`PHP_VERSION=8.2 make build check`).
+- [x] `feat!: require PHP 8.2 and Phalcon 5.23`: `php: ^8.2`,
+      `ext-phalcon: ^5.23`, no platform pin or minimum-stability dev,
+      `headio/phalcon-bootstrap: ^5.0`, and phalcon-bootstrap's tool versions
+      (Codeception 5, Verify 3, Psalm 6, php-cs-fixer 3.95, Mockery 1.6,
+      Monolog 3, ide-stubs 5.24). The README's requirements now point PHP 8.0
+      users to `^3.7`.
+- [x] `test: migrate the suites to Codeception 5 and drop Specify`. Each
+      specify block is unwrapped, with its description as a comment, and the
+      Verify 1 expectations become Verify 3 ones.
+- [x] `chore: stop committing generated test files`: `tests/_support/_generated/`
+      and `tests/coverage.xml`. The Volt cache was already ignored.
+- [x] `fix: declare nullable parameters explicitly` (18 in `src/`, 1 in the
+      stubs, 4 in the README).
+- [x] `fix: add the return type to Cursor::jsonSerialize()`.
+- [x] `refactor: declare strict types in the exception classes`.
+- [x] `test: fix the PHP 8.5 deprecations in the test setup`
+      (`PDO::MYSQL_ATTR_INIT_COMMAND`, `setAccessible()`).
+- [x] `fix: type and style issues found by Psalm 6`: dead `?? false`
+      branches, Phalcon's template parameters, `#[\Override]`. psalm.xml
+      follows phalcon-bootstrap's (src/ only, PHP 8.2, no unused-code or
+      final-class checks).
+- [x] `chore: lint the tests too, with the PHP 8.2 migration rules`.
+- [x] `make check` passes on PHP 8.2 and 8.5: no style or Psalm issues, 120
+      tests, no deprecations.
 
 ## Phase 3: Move CI to GitHub Actions
 
@@ -177,6 +178,13 @@ This phase is a breaking change, so its first commit is a `feat!`.
 - [ ] `docs: describe Docker, CI and the release workflow in CLAUDE.md`.
       Bring it in line with phalcon-bootstrap's CLAUDE.md, adding the MySQL
       and Redis test dependencies.
+
+## Follow-ups
+
+- **Unit tests that mock their subject.** The `CriteriaTest` cases stub the
+  method they test (`eq`, `gt`, ...) on a partial mock, so they pass whatever
+  `Criteria` does. Rewrite them against a real `Criteria`, as
+  `tests/integration/Model/CriteriaCest.php` does.
 
 ## Open decisions
 
