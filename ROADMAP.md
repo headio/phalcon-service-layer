@@ -1,218 +1,163 @@
-# Roadmap
+# Roadmap: 6.0
 
-This roadmap brings `headio/phalcon-service-layer` in line with
-[`headio/phalcon-bootstrap`](https://github.com/headio/phalcon-bootstrap):
-checks that run in Docker, GitHub Actions in place of Travis, releases cut by
-release-please, and a single `main` branch in place of the version branches.
+6.0 makes the cache store the only way to cache, removes what 5.x
+deprecated, and moves the PHP floor to 8.3. The work done for 5.0 (Docker,
+GitHub Actions, release-please, one `main` branch) is recorded in
+[docs/roadmap-5.0.md](docs/roadmap-5.0.md).
 
-Every step is one pull request into `main`, titled with a Conventional Commit.
-The phases are in dependency order.
+Every step is one pull request into `main`, titled with a Conventional
+Commit, as the README's "Contributing" section describes. The phases are in
+dependency order.
 
-## Status: complete (2026-12-22)
+## Where things stand (2026-12-22)
 
-Every phase, the follow-up and the open decision are done. The outcome:
+- **Released:** v5.2.0. It added the cache store (`Cache\Store`, keys like
+  `user.5.roles`), the `revision` counter (`Revisionable`), `Touchable`, and
+  deprecated query caching for removal in 6.0.
+- **Deprecated in 5.2, to remove:** `Cache\Manager`, `Cache\ManagerInterface`,
+  `Listener\CacheListener` and `Repository\Traits\CacheableTrait`. In the
+  tests, they account for the `CacheableRole` and `CacheableUser` stubs, the
+  `CacheManager` provider, and `ManagerCest`, `CacheCest`,
+  `CacheableRepositoryCest` and `CacheableTraitCest`.
+- **Not deprecated yet, though only query caching needed it:**
+  `CriteriaInterface::getCacheParams()`. Nothing in `src/` calls it.
+- **Model generations** live under `Manager`'s key format
+  (`StubDomainModelRole`), so the store and the manager share them during the
+  deprecation window. `CacheInvalidateable` falls back to `cacheManager` when
+  no `cacheStore` service is registered.
+- **PHP:** the floor is 8.2, and CI tests 8.2 and 8.5. **PHP 8.2's security
+  support ends on 2026-12-31**; 8.3 is supported until 2027-12-31 (php.net).
+  PHP 8.6 was released on 2026-11-19, but the official `php:8.6-cli` image
+  ships without `pecl`, which the Dockerfile installs Phalcon, redis and pcov
+  with (tried 2026-12-22), so 8.6 isn't tested yet.
 
-- `main` is the only branch: protected, rebase-merged, with the `checks`
-  status required.
-- `make check` runs code style, Psalm and the suites in Docker against MySQL
-  and Redis, on PHP 8.2 (the floor) and 8.5. GitHub Actions runs the same
-  checks on every pull request, in one job.
-- release-please cuts each release from the commits merged to `main`.
-  v5.0.0 (PHP 8.2+, Phalcon 5.23+) was the first.
-- The README's examples match the code, and it has a contributing section.
-  CLAUDE.md holds the same rules for Claude Code.
+## How 6.0 gets released
 
-From here, changes follow the workflow in the README's "Contributing" section
-and in CLAUDE.md, and this file stays as a record of how the move was made.
+release-please merges its release PR as soon as its check passes. Merged as
+it is, the first `feat!` would release 6.0.0 at once, before the rest of 6.0
+landed. So:
 
-## Where things stood (2026-12-22, before the roadmap)
+- Phase 0 adds a switch that pauses the auto-merge. While 6.0 is in progress
+  the release PR stays open and collects the changes. Its version becomes
+  6.0.0 with the first breaking change.
+- 6.0.0 is released by merging that PR once Phase 5 is done.
+- While paused, every merged `fix` also waits for 6.0.0. If a 5.x fix can't
+  wait, branch `5.x` from `v5.2.0` for it, with release-please targeting that
+  branch, and delete the branch afterwards.
 
-- **Branches on GitHub:** `3.x`, `3.4`, `4.x`, `4.1`, `5.x` (the default) and
-  `5.0`. The last commit was on 2023-02-11, on `5.x`. (All retired in
-  Phase 5; `main` is the only branch.)
-- **Tags:** `v1.0` to `v3.7.0`. The tags follow the library's own semver, not
-  Phalcon's version: `v3.7.0` is the Phalcon 5 release. Packagist serves
-  `v3.7.0` and one `*-dev` version per branch.
-- **Tooling:** PHP pinned to 8.0, Phalcon >=5.1.4, Codeception 4 with Specify,
-  Psalm 4. Builds run on Travis (`.travis.yml`, `.ci/`) with Coveralls, and
-  both are now dead.
-- **Test dependencies:** the tests need a live MySQL and Redis, configured
-  through `.env` (template: `.env.dist`).
-- **Dependencies don't install:** `require-dev` asks for
-  `headio/phalcon-bootstrap: 5.x`, which resolves to v5.0.x, and those
-  versions need PHP 8.2. The PHP 8.0 platform pin rules them out, so
-  `composer update` fails until Phase 2.
+## Phase 0: Prepare, in 5.x
 
-## Phase 0: Prepare the repository
+Non-breaking, so these release as 5.x.
 
-- [x] Turn the local folder into a checkout of `origin/5.x`. Every tracked
-      file already matched the remote; the missing dotfiles were restored.
-- [x] Add `CLAUDE.md` and `ROADMAP.md` to `main` by PR (#5).
-- [x] Create `main` from the head of `5.x` (`0562494`) and push it.
-- [x] Make `main` the default branch on GitHub.
-- [x] Set up the repository the way phalcon-bootstrap is set up:
-  - [x] allow rebase merges only (no squash or merge commits), and delete
-        branches once merged
-  - [x] enable auto-merge
-  - [x] protect `main`: changes only by PR (no approvals needed), linear
-        history, no force pushes or deletions, admins exempt
-  - [x] require the `checks` status (done in Phase 3)
-  - [x] add the `RELEASE_PLEASE_TOKEN` secret, a PAT with `contents` and
-        `pull-requests` write access
-- [x] Confirm that the Packagist GitHub webhook is active, so new tags are
-      picked up.
+- [ ] `ci: add a switch that pauses the release PR's auto-merge`. A repository
+      variable (e.g. `RELEASE_AUTOMERGE=false`) skips the auto-merge step.
+      release-please still opens and updates the release PR. Add the same
+      switch to phalcon-bootstrap's workflow, to keep the two in step.
+- [ ] `feat: deprecate CriteriaInterface::getCacheParams()`, for removal in
+      6.0. This releases 5.3.0, the last 5.x feature release.
+- [ ] Decide the open questions below. Phases 2 to 4 depend on them.
+- [ ] Set `RELEASE_AUTOMERGE=false` once 5.3.0 is out.
 
-## Phase 1: Dockerize the environment
+## Phase 1: PHP 8.3
 
-`chore: run the checks in Docker`
+- [ ] `feat!: require PHP 8.3`:
+  - `composer.json`: `php: ^8.3`. The Phalcon floor stays ^5.23, the newest
+    prebuilt Phalcon for PHP 8.5 on GitHub's runners.
+  - CI tests 8.3 and 8.5, and the makefile's documented oldest version is
+    8.3.
+  - `psalm.xml` `phpVersion="8.3"`, and php-cs-fixer `@PHP83Migration`.
+  - CLAUDE.md: 8.3 syntax is allowed, such as typed class constants.
+    `#[\Override]` is then checked by PHP itself.
+  - README: requirements, and an "Older versions" row: `^5.0` for PHP 8.2.
 
-- [x] `Dockerfile`: phalcon-bootstrap's (PHP CLI, Phalcon 5.24.1 compiled
-      with `-O1 -g0`, pcov, Composer), plus `pdo_mysql` and `redis` 6.3.0.
-      APCu is dropped (the annotation and metadata caches use files), and so
-      is the MySQL client (nothing runs Codeception's populator).
-- [x] `docker-compose.yml` with three services:
-  - `php`: the repo bind-mounted at `/app`, as in phalcon-bootstrap; waits
-    for the other two to be healthy
-  - `mysql` 8.4: loads `tests/_data/dump.sql` through
-    `/docker-entrypoint-initdb.d`, with its data in tmpfs
-  - `redis` 7
-- [x] `docker/php.ini` and `.dockerignore`.
-- [x] `makefile` with phalcon-bootstrap's targets (`help`, `build`, `install`,
-      `update`, `shell`, `test`, `coverage`, `lint`, `fix`, `psalm`, `check`)
-      plus `down`, which stops mysql and redis. `PHP_VERSION` selects the PHP
-      version (default 8.5). Targets that need no database skip starting it.
-- [x] One Composer lock per PHP version (`composer.lock.php<version>`), not
-      committed.
-- [x] `.env.dist`: points at the compose services and drops the Travis
-      password and the unused Codeception settings. `make install` copies it
-      to `.env` if `.env` is missing.
-- [x] Checked on PHP 8.5: the image builds, the extensions load, the dump
-      loads (four tables), and PHP reaches MySQL and Redis with the `.env`
-      settings. `make install` and `make check` can only pass after Phase 2,
-      because of the PHP 8.0 pin.
+## Phase 2: Remove query caching
 
-## Phase 2: Modernize the toolchain
+- [ ] `feat!: remove query caching`. Delete `Cache\Manager`,
+      `Cache\ManagerInterface`, `Listener\CacheListener` and
+      `Repository\Traits\CacheableTrait`, with the stubs, the provider and the
+      tests listed above, and the README's "Query caching" section.
+- [ ] `feat!: remove CriteriaInterface::getCacheParams()`.
+- [ ] `feat!: require a cacheStore service for CacheInvalidateable`. Drop the
+      `cacheManager` fallback.
+- [ ] Generation keys, depending on decision 1: keep `Manager`'s format, or
+      `feat!: store model generations under readable keys`.
 
-One PR, one commit per item, so release-please sees the `feat!` and each
-`fix`.
+What happens to existing caches:
+- Entries the manager wrote are never read again, and expire with their TTL.
+- Its model-version keys (`setForever`) stay in use as the store's
+  generations, unless decision 1 renames them. Renamed, every store entry
+  that depends on a model misses once and is rewritten.
 
-- [x] `feat!: require PHP 8.2 and Phalcon 5.23`: `php: ^8.2`,
-      `ext-phalcon: ^5.23`, no platform pin or minimum-stability dev,
-      `headio/phalcon-bootstrap: ^5.0`, and phalcon-bootstrap's tool versions
-      (Codeception 5, Verify 3, Psalm 6, php-cs-fixer 3.95, Mockery 1.6,
-      Monolog 3, ide-stubs 5.24). The README's requirements now point PHP 8.0
-      users to `^3.7`.
-- [x] `test: migrate the suites to Codeception 5 and drop Specify`. Each
-      specify block is unwrapped, with its description as a comment, and the
-      Verify 1 expectations become Verify 3 ones.
-- [x] `chore: stop committing generated test files`: `tests/_support/_generated/`
-      and `tests/coverage.xml`. The Volt cache was already ignored.
-- [x] `fix: declare nullable parameters explicitly` (18 in `src/`, 1 in the
-      stubs, 4 in the README).
-- [x] `fix: add the return type to Cursor::jsonSerialize()`.
-- [x] `refactor: declare strict types in the exception classes`.
-- [x] `test: fix the PHP 8.5 deprecations in the test setup`
-      (`PDO::MYSQL_ATTR_INIT_COMMAND`, `setAccessible()`).
-- [x] `fix: type and style issues found by Psalm 6`: dead `?? false`
-      branches, Phalcon's template parameters, `#[\Override]`. psalm.xml
-      follows phalcon-bootstrap's (src/ only, PHP 8.2, no unused-code or
-      final-class checks).
-- [x] `chore: lint the tests too, with the PHP 8.2 migration rules`.
-- [x] `make check` passes on PHP 8.2 and 8.5: no style or Psalm issues, 120
-      tests, no deprecations.
+## Phase 3: Cache store
 
-## Phase 3: Move CI to GitHub Actions
+Breaking changes first, as only 6.0 can take them:
 
-`ci: replace Travis with GitHub Actions`
+- [ ] Depending on decision 2: `feat!: touch related records without saving
+      them`. `Touchable` would update `revision` and `modified` with one
+      UPDATE, skipping the parent's validation and behaviors, as Rails'
+      `touch` does. Touches would then cascade only through `Touchable`
+      itself.
+- [ ] Depending on decision 3: `feat!: make every model cacheable`.
+      `AbstractModel` would implement `CacheableInterface` with
+      `CacheKeyTrait`.
 
-- [x] `.github/workflows/ci.yml`: phalcon-bootstrap's workflow with its cost
-      rules:
-  - runs on PRs and `workflow_dispatch` only
-  - one job named `checks`, no matrix
-  - PHP 8.2 runs style, Psalm and tests; PHP 8.5 then runs the tests again
-  - Phalcon comes prebuilt from `setup-php` (`phalcon5`), plus `redis` and
-    `pdo_mysql`
-  - docs-only and release-please PRs skip the PHP steps, using step-level
-    `if:` conditions, but still report `checks`
-- [x] What this library needs on top: `mysql` 8.4 and `redis` 7 service
-      containers on the same job (no extra billed job), a step that loads
-      `dump.sql`, and a step that writes `.env` from `.env.dist` with the hosts
-      set to `127.0.0.1`.
-- [x] Delete `.travis.yml`, `.ci/` and `tests/.coveralls.yml`.
-- [x] Replace the Travis and Coveralls badges with the CI and Packagist
-      badges.
-- [x] Require the `checks` status in the protection for `main`. It passed on
-      #8 in about a minute, with every step run.
+Additions, which can also come in 6.x:
 
-## Phase 4: Automate releases with release-please
+- [ ] `feat: protect fetch() from stampedes`. When an entry expires under
+      load, one caller recomputes it while the others are served the old
+      value, like Rails' `race_condition_ttl`.
+- [ ] `feat: fetch several entries at once` (`fetchMulti`), in one round trip
+      where the adapter allows it.
+- [ ] Collection keys, option C of the cache key discussion: entries
+      versioned by `COUNT(*)` and `MAX(revision)`. Only for a query that is
+      expensive enough to justify an aggregate query on every read.
+- [ ] Test the Revisionable read-back after a failed save (the `notSaved`
+      path).
 
-`ci: release with release-please`
+## Phase 4: Package split (only if decision 4 says yes)
 
-- [x] `release-please-config.json`: phalcon-bootstrap's config.
-  - `release-type: php`, `include-component-in-tag: false`
-  - `bootstrap-sha` = the head of `5.x` (`0562494`), so the first changelog
-    covers every commit since `v3.7.0`
-  - the same changelog sections, with `chore`, `docs`, `test`, `ci` and
-    `refactor` hidden
-- [x] `.release-please-manifest.json`: `{ ".": "3.7.0" }`, matching the last
-      tag, so the 5.0.0 entry compares `v3.7.0...v5.0.0`.
-- [x] `.github/workflows/release-please.yml`: phalcon-bootstrap's workflow,
-      which runs on push to `main`, uses `RELEASE_PLEASE_TOKEN`, and
-      auto-merges the release PR found by its `autorelease: pending` label.
-- [x] `release-as: 5.0.0` for the first release from `main`.
-- [x] 5.0.0 released on 2026-12-22 (#10). The release PR wasn't
-      auto-merged: the label lookup ran 0.4s after the label was added and
-      missed it, so it was merged by hand. The workflow now takes the PR from
-      the action's output first.
-- [x] `chore: stop pinning the release version to 5.0.0`, which removes
-      `release-as`.
-- [x] release-please creates and owns `CHANGELOG.md`. Nobody edits it or the
-      manifest by hand.
+- [ ] Create `headio/phalcon-cache` with the store, `CacheableInterface`,
+      `CacheKeyTrait`, `Revisionable` and `Touchable`, and set it up like
+      this repo (Docker, CI, release-please, Packagist).
+- [ ] `feat!: depend on headio/phalcon-cache`. The classes move to its
+      namespace. Leave class aliases for a release if the move is to stay
+      non-breaking for users.
 
-## Phase 5: Retire the old branches
+## Phase 5: Documentation and release
 
-- [x] Delete `3.x`, `3.4`, `4.x`, `4.1`, `5.x` and `5.0` on GitHub
-      (2026-12-22), after checking that every commit on them is in a tag or
-      `main`. `3.x`/`3.4` sit at `v1.0.5`, `4.x`/`4.1` at `v2.3.1` and `5.x`
-      in `main`; `5.0`'s one untagged commit, the merge of release 3.7.0, has
-      the same tree as `v3.7.0`. All tags stay.
-- [x] Packagist now lists `dev-main` only; the webhook dropped the branch
-      versions.
-- [x] Note the retired branches in the README ("Older versions") and in the
-      v5.0.0 release notes, with the version to require for each PHP and
-      Phalcon.
+- [ ] `docs: add UPGRADE-6.0.md`. From 5.x: the PHP 8.3 floor, the removed
+      classes and their replacements (the "Moving from query caching" steps),
+      the `cacheStore` service `CacheInvalidateable` needs, and any changed
+      generation keys or `Touchable` behavior.
+- [ ] README and CLAUDE.md: describe only what 6.0 has, and link the upgrade
+      guide.
+- [ ] Set `RELEASE_AUTOMERGE` back to `true` and let the release PR merge:
+      v6.0.0, with its breaking changes listed in the release notes.
 
-## Phase 6: Documentation
+## Beyond 6.0
 
-- [x] `docs: fix the CacheListener namespace in the README`: it is
-      `Headio\Phalcon\ServiceLayer\Listener\CacheListener`, not
-      `...\Cache\Listener\CacheListener`.
-- [x] `docs: fix the README examples`: provider namespace (`App\Provider`),
-      the missing semicolon, the `EventsManager` import, the controller's
-      namespace and import, the service's `TransactionalTrait` and its
-      `delete()` (which throws rather than returning false), the
-      `RepositoryInterface` namespace and its missing `paginateWithCursor()`,
-      the `ModelInterface` listing, and the unclosed trait excerpt. Every PHP
-      block passes `php -l` but the signatures-only CacheListener listing.
-- [x] `docs: add a contributing section`: phalcon-bootstrap's, with the MySQL
-      and Redis services, `make down` and `.env`.
-- [x] `docs: bring CLAUDE.md in line with phalcon-bootstrap's`.
+- **PHP 8.6.** Install the extensions without `pecl`: PHP's PIE installer,
+  or building from source. Then find out whether Phalcon builds on 8.6, and
+  test it in CI once `setup-php` ships a prebuilt Phalcon for it. The
+  `php:8.6-cli` image also reports itself as ZTS, worth checking against
+  Phalcon then.
 
-## Follow-ups
+## Open decisions
 
-- [x] **Unit tests that mocked their subject.** The `CriteriaTest` cases
-  stubbed the method they tested on a partial mock, so they passed whatever
-  `Criteria` did. They now run a real `Criteria` against the `Role` model and
-  cover what `CriteriaCest` doesn't: OR conditions for all 12 methods, the
-  case-insensitive condition type, unique placeholders and unknown columns.
-  Breaking `Criteria` three ways (a method ignoring its type, a case-sensitive
-  type, a stalled placeholder counter) fails 1, 2 and 29 of the 32 tests.
-
-## Decisions
-
-- [x] **Coverage reporting stays local** (decided 2026-12-22), as in
-  phalcon-bootstrap. `make coverage` runs the suites with pcov and writes
-  `tests/_output/coverage.xml` (not committed). CI uploads nothing, which
-  keeps its Actions minutes low. The baseline when this was decided: 81.22%
-  of lines (463/570) and 74.73% of methods (71/95); 8 of 16 classes fully
-  covered.
+1. **Generation keys.** Keep `Manager`'s format (`StubDomainModelRole`) or
+   move to readable keys (`generation.Stub.Domain.Model.Role`)?
+   Recommendation: **readable keys**. They match the store's other keys, and
+   a major release is the time to change them. The cost is one miss per
+   dependent entry after upgrading.
+2. **Touchable.** Keep saving the parent through the ORM, which runs its
+   validation and behaviors, or touch it with one UPDATE, as Rails does?
+   Recommendation: **one UPDATE**. A touch shouldn't fail on a parent's
+   unrelated validation rule, and it's cheaper.
+3. **Cacheable by default.** Should `AbstractModel` implement
+   `CacheableInterface`? Recommendation: **no**. A model may already have
+   `getCacheKey()`, and the `revision` column a version needs is a schema
+   change each application should choose.
+4. **Package split.** Move the store into `headio/phalcon-cache`?
+   Recommendation: **not in 6.0**, unless a second project needs it by then.
+   It still has one user, and a split with class aliases stays possible in a
+   6.x minor.
