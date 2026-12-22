@@ -66,14 +66,14 @@ class RelationshipTraitTest extends UnitTest
     {
         $result = $this->mock->link('users', new Model(), [1,2,3,4,5,6]);
 
-        expect_that(is_bool($result));
+        expect(is_bool($result))->toBeTrue();
     }
 
     public function testCanUnlinkACollectionOfModels(): void
     {
         $result = $this->mock->unlink('users', new Model(), [1,2,3,4,5,6], null);
 
-        expect_that(is_bool($result));
+        expect(is_bool($result))->toBeTrue();
     }
 
     public function testCanSynchronizeRelationshipsBetweenTwoEntities(): void
@@ -85,6 +85,6 @@ class RelationshipTraitTest extends UnitTest
             [1,2,3,4,5,6],
         );
 
-        expect_that(is_bool($result));
+        expect(is_bool($result))->toBeTrue();
     }
 }

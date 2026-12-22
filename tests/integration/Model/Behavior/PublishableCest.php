@@ -39,7 +39,7 @@ class PublishableCest
         $method = $I->getClassMethod($this->behavior, 'getOptions');
         $result = $method->invoke($this->behavior);
 
-        expect_that(!empty($result));
+        expect(!empty($result))->toBeTrue();
     }
 
     public function behaviorHasNoOptions(IntegrationTester $I)
@@ -50,7 +50,7 @@ class PublishableCest
         $method = $I->getClassMethod($behavior, 'getOptions');
         $result = $method->invoke($behavior);
 
-        expect_that(empty($result));
+        expect(empty($result))->toBeTrue();
     }
 
     public function behaviorHasExpiryOption(IntegrationTester $I)
@@ -60,7 +60,7 @@ class PublishableCest
         $behavior = new Publishable(['expiry' => '+3 months']);
         $method = $I->getClassMethod($behavior, 'getOptions');
         $result = $method->invoke($behavior);
-        expect_that(!empty($result));
+        expect(!empty($result))->toBeTrue();
     }
 
     public function behaviorGetExpiryOption(IntegrationTester $I)
@@ -70,7 +70,7 @@ class PublishableCest
         $behavior = new Publishable($definition);
         $method = $I->getClassMethod($behavior, 'getOptions');
         $result = $method->invoke($behavior);
-        expect($result['expiry'])->equals($definition['expiry']);
+        expect($result['expiry'])->toEqual($definition['expiry']);
     }
 
     public function behaviorHandlesCustomExpiryOption(IntegrationTester $I)
@@ -81,14 +81,14 @@ class PublishableCest
         $this->model->setPublished(true);
         $behavior->notify('beforeSave', $this->model);
 
-        expect($this->model->getPublishFrom())->isInstanceOf('DateTimeImmutable');
-        expect($this->model->getPublishTo())->isInstanceOf('DateTimeImmutable');
+        expect($this->model->getPublishFrom())->toBeInstanceOf('DateTimeImmutable');
+        expect($this->model->getPublishTo())->toBeInstanceOf('DateTimeImmutable');
         expect(
             $now->getTimestamp() < $this->model->getPublishTo()->getTimestamp()
-        )->true();
+        )->toBeTrue();
         expect(
             $now->modify('+4 months')->getTimestamp() < $this->model->getPublishTo()->getTimestamp()
-        )->false();
+        )->toBeFalse();
     }
 
     public function behaviorHandlesDefaultExpiryOption(IntegrationTester $I)
@@ -99,14 +99,14 @@ class PublishableCest
         $this->model->setPublished(true);
         $behavior->notify('beforeSave', $this->model);
 
-        expect($this->model->getPublishFrom())->isInstanceOf('DateTimeImmutable');
-        expect($this->model->getPublishTo())->isInstanceOf('DateTimeImmutable');
+        expect($this->model->getPublishFrom())->toBeInstanceOf('DateTimeImmutable');
+        expect($this->model->getPublishTo())->toBeInstanceOf('DateTimeImmutable');
         expect(
             $now->getTimestamp() < $this->model->getPublishTo()->getTimestamp()
-        )->true();
+        )->toBeTrue();
         expect(
             $now->modify('+11 years')->getTimestamp() < $this->model->getPublishTo()->getTimestamp()
-        )->false();
+        )->toBeFalse();
     }
 
     public function behaviorHasEventHook(IntegrationTester $I)
@@ -116,7 +116,7 @@ class PublishableCest
         $method = $I->getClassMethod($this->behavior, 'mustTakeAction');
         $result = $method->invoke($this->behavior, 'beforeEvent');
 
-        expect_that(is_bool($result));
+        expect(is_bool($result))->toBeTrue();
     }
 
     public function behaviorTakesNoAction(IntegrationTester $I)
@@ -126,7 +126,7 @@ class PublishableCest
         $method = $I->getClassMethod($this->behavior, 'mustTakeAction');
         $result = $method->invoke($this->behavior, 'afterDelete');
 
-        expect($result)->equals(false);
+        expect($result)->toEqual(false);
     }
 
     public function behaviorTakesActionOnBeforeSaveEventHook(IntegrationTester $I)
@@ -136,13 +136,13 @@ class PublishableCest
         $this->model->setPublished(true);
         $this->behavior->notify('beforeSave', $this->model);
 
-        expect($this->model->getPublishFrom())->isInstanceOf('DateTimeImmutable');
-        expect($this->model->getPublishTo())->isInstanceOf('DateTimeImmutable');
+        expect($this->model->getPublishFrom())->toBeInstanceOf('DateTimeImmutable');
+        expect($this->model->getPublishTo())->toBeInstanceOf('DateTimeImmutable');
 
         $this->model->setPublished(false);
         $this->behavior->notify('beforeSave', $this->model);
 
-        expect_that(is_null($this->model->getPublishFrom()));
-        expect_that(is_null($this->model->getPublishTo()));
+        expect(is_null($this->model->getPublishFrom()))->toBeTrue();
+        expect(is_null($this->model->getPublishTo()))->toBeTrue();
     }
 }

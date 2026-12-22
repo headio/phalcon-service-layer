@@ -37,11 +37,11 @@ class RelationshipTraitCest
         $model = $this->service->getModel($data['id']);
         $result = $this->service->synchronizeRoles($model, [2, 3]);
 
-        expect($result)->true();
+        expect($result)->toBeTrue();
 
         $result = $this->service->getRoles($model);
 
-        expect($result->count())->equals(2);
+        expect($result->count())->toEqual(2);
     }
 
     public function canLinkRelations(IntegrationTester $I): void
@@ -52,7 +52,7 @@ class RelationshipTraitCest
         $model = $this->service->getModel($data['id']);
         $result = $this->service->linkRoles($model, [2, 3, 4]);
 
-        expect($result)->true();
+        expect($result)->toBeTrue();
     }
 
     public function canUnlinkRelations(IntegrationTester $I): void
@@ -63,7 +63,7 @@ class RelationshipTraitCest
         $model = $this->service->getModel($data['id']);
         $result = $this->service->unlinkRoles($model, [1]);
 
-        expect($result)->true();
+        expect($result)->toBeTrue();
     }
 
     private function data(): array

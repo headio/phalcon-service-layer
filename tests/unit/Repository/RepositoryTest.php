@@ -35,111 +35,91 @@ class RepositoryTest extends UnitTest
 
     public function testReturnModelManagedByRepository(): void
     {
-        $this->specify(
-            'Can return the model managed by the repository',
-            function () {
-                $m = Mockery::mock(Repository::class);
-                $m
-                ->shouldReceive('getModel')
-                ->once()
-                ->andReturn(Model::class);
+        // Can return the model managed by the repository
+        $m = Mockery::mock(Repository::class);
+        $m
+        ->shouldReceive('getModel')
+        ->once()
+        ->andReturn(Model::class);
 
-                $m->getModel();
-            }
-        );
+        $m->getModel();
     }
 
     public function testReturnInstanceOfQueryCriteria(): void
     {
-        $this->specify(
-            'Can return an instance of the criteria interface',
-            function () {
-                $m = Mockery::mock(QueryRepository::class);
-                $m
-                ->shouldReceive('createCriteria')
-                ->once()
-                ->andReturn(new Criteria());
+        // Can return an instance of the criteria interface
+        $m = Mockery::mock(QueryRepository::class);
+        $m
+        ->shouldReceive('createCriteria')
+        ->once()
+        ->andReturn(new Criteria());
 
-                $m->createCriteria();
-            }
-        );
+        $m->createCriteria();
     }
 
     public function testReturnInstanceOfQueryBuilder(): void
     {
-        $this->specify(
-            'Can return an instance of the query builder interface',
-            function () {
-                $m = Mockery::mock(QueryRepository::class);
-                $m
-                ->shouldReceive('createBuilder')
-                ->once()
-                ->andReturn(new Builder());
+        // Can return an instance of the query builder interface
+        $m = Mockery::mock(QueryRepository::class);
+        $m
+        ->shouldReceive('createBuilder')
+        ->once()
+        ->andReturn(new Builder());
 
-                $m->createBuilder();
-            }
-        );
+        $m->createBuilder();
     }
 
     public function testFetchRowCount(): void
     {
-        $this->specify(
-            'Can fetch the row count for query criteria',
-            function () {
-                $m = Mockery::mock(QueryRepository::class);
-                $m
-                ->shouldReceive('fetchColumn')
-                ->once()
-                ->with(CriteriaInterface::class)
-                ->andReturn(
-                    1
-                )
-                ->shouldReceive('fetchColumn')
-                ->with(CriteriaInterface::class);
+        // Can fetch the row count for query criteria
+        $m = Mockery::mock(QueryRepository::class);
+        $m
+        ->shouldReceive('fetchColumn')
+        ->once()
+        ->with(CriteriaInterface::class)
+        ->andReturn(
+            1
+        )
+        ->shouldReceive('fetchColumn')
+        ->with(CriteriaInterface::class);
 
-                $criteria = (new Repository())
-                    ->createCriteria()
-                    ->columns(['c' => 'COUNT(*)'])
-                ;
+        $criteria = (new Repository())
+            ->createCriteria()
+            ->columns(['c' => 'COUNT(*)'])
+        ;
 
-                $m->fetchColumn(
-                    $criteria
-                );
-            }
+        $m->fetchColumn(
+            $criteria
         );
     }
 
     public function testFetchRecordByColumnName(): void
     {
-        $this->specify(
-            'Can fetch a record column value',
-            function () {
-                $expected = [
-                    'id' => 1,
-                    'label' => 'Admin',
-                    'created' => new DateTimeImmutable("@1541926960"),
-                    'modified' => new DateTimeImmutable("@1551814121"),
-                ];
+        // Can fetch a record column value
+        $expected = [
+            'id' => 1,
+            'label' => 'Admin',
+            'created' => new DateTimeImmutable("@1541926960"),
+            'modified' => new DateTimeImmutable("@1551814121"),
+        ];
 
-                $m = Mockery::mock(QueryRepository::class);
-                $m
-                ->shouldReceive('fetchColumn')
-                ->once()
-                ->with(CriteriaInterface::class)
-                ->andReturn(
-                    $expected['label'],
-                );
+        $m = Mockery::mock(QueryRepository::class);
+        $m
+        ->shouldReceive('fetchColumn')
+        ->once()
+        ->with(CriteriaInterface::class)
+        ->andReturn(
+            $expected['label'],
+        );
 
-                $criteria = (new Repository())
-                    ->createCriteria()
-                    ->eq('id', $expected['id'])
-                    ->columns(['label'])
-                ;
+        $criteria = (new Repository())
+            ->createCriteria()
+            ->eq('id', $expected['id'])
+            ->columns(['label'])
+        ;
 
-                $m->fetchColumn(
-                    $criteria
-                );
-            }
+        $m->fetchColumn(
+            $criteria
         );
     }
 

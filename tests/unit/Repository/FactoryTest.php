@@ -51,33 +51,25 @@ class FactoryTest extends UnitTest
 
     public function testFactoryInstantiationWithValidRepository(): void
     {
-        $this->specify(
-            'Repository manager can instantiate requested repository',
-            function () {
-                $repository = $this->mock->create(
-                    Repository::class,
-                );
-
-                expect($repository)->isInstanceOf(Repository::class);
-
-                expect($repository)->isInstanceOf(RepositoryInterface::class);
-            }
+        // Repository manager can instantiate requested repository
+        $repository = $this->mock->create(
+            Repository::class,
         );
+
+        expect($repository)->toBeInstanceOf(Repository::class);
+
+        expect($repository)->toBeInstanceOf(RepositoryInterface::class);
     }
 
     public function testFactoryInstantiationWithInvalidRepository(): void
     {
-        $this->specify(
-            'Exception is thrown instantiating unknown repository',
-            function () {
-                $this->expectException(InvalidArgumentException::class);
+        // Exception is thrown instantiating unknown repository
+        $this->expectException(InvalidArgumentException::class);
 
-                $this->expectExceptionMessage('Repository class Unit\Repository\Foo does not exist.');
+        $this->expectExceptionMessage('Repository class Unit\Repository\Foo does not exist.');
 
-                $repository = $this->mock->create(
-                    Foo::class,
-                );
-            }
+        $repository = $this->mock->create(
+            Foo::class,
         );
     }
 }

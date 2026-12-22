@@ -117,9 +117,9 @@ class CacheableRepositoryCest
         $builder = $criteria->createBuilder($criteria->getParams());
         $query = $builder->getQuery();
 
-        expect($builder->getPhql())->equals($data['queryBuilderPhql']);
-        expect($query->getBindParams())->equals(['ID0' => $data['offsetId']]);
-        expect($query->getBindTypes())->equals(['ID0' => Column::BIND_PARAM_INT]);
+        expect($builder->getPhql())->toEqual($data['queryBuilderPhql']);
+        expect($query->getBindParams())->toEqual(['ID0' => $data['offsetId']]);
+        expect($query->getBindTypes())->toEqual(['ID0' => Column::BIND_PARAM_INT]);
     }
 
     public function canGetModelName(IntegrationTester $I)

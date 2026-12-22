@@ -37,7 +37,7 @@ class CacheInvalidateableCest
         $method = $I->getClassMethod($this->behavior, 'getOptions');
         $result = $method->invoke($this->behavior);
 
-        expect_that(!empty($result));
+        expect(!empty($result))->toBeTrue();
     }
 
     public function behaviorHasNoOptions(IntegrationTester $I)
@@ -48,7 +48,7 @@ class CacheInvalidateableCest
         $method = $I->getClassMethod($behavior, 'getOptions');
         $result = $method->invoke($behavior);
 
-        expect_that(empty($result));
+        expect(empty($result))->toBeTrue();
     }
 
     public function behaviorTakesNoAction(IntegrationTester $I)
@@ -58,7 +58,7 @@ class CacheInvalidateableCest
         $method = $I->getClassMethod($this->behavior, 'mustTakeAction');
         $result = $method->invoke($this->behavior, 'afterDelete');
 
-        expect($result)->equals(false);
+        expect($result)->toEqual(false);
     }
 
     public function behaviorTakesActionOnRegisteredEventHook(IntegrationTester $I)
@@ -77,6 +77,6 @@ class CacheInvalidateableCest
         $method = $I->getClassMethod($behavior, 'mustTakeAction');
         $result = $method->invoke($behavior, 'afterDelete');
 
-        expect_that(is_bool($result));
+        expect(is_bool($result))->toBeTrue();
     }
 }

@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Helper;
 
-use Codeception\Util\Debug;
 use Codeception\Module;
 use ReflectionClass;
 use ReflectionMethod;
@@ -17,13 +16,6 @@ use ReflectionProperty;
 
 class Integration extends Module
 {
-    /**
-     * {@inheritDoc}
-     */
-    public function debug($mixed)
-    {
-        return Debug::debug($mixed);
-    }
 
     /**
      * Get inaccessible class property

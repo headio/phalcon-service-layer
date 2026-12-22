@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Module;
 
-use Codeception\Specify;
 use Codeception\Test\Unit;
 use Phalcon\Di\DiInterface;
 use ReflectionClass;
@@ -19,8 +18,6 @@ use UnitTester;
 
 class UnitTest extends Unit
 {
-    use Specify;
-
     protected UnitTester $tester;
 
     protected ?DiInterface $di = null;
