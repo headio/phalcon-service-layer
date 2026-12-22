@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace Stub\Domain\Model;
 
+use Headio\Phalcon\ServiceLayer\Cache\CacheableInterface;
 use Headio\Phalcon\ServiceLayer\Model\AbstractModel as Model;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\CacheInvalidateable;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Timestampable;
+use Headio\Phalcon\ServiceLayer\Model\Traits\CacheKeyTrait;
 use Headio\Phalcon\ServiceLayer\Model\Traits\TimestampableTrait;
 use Phalcon\Filter\Validation;
 use Phalcon\Filter\Validation\Validator\PresenceOf;
@@ -45,7 +47,7 @@ use Phalcon\Filter\Validation\Validator\Uniqueness;
  *     }
  * )
  */
-class Role extends Model implements RoleInterface
+class Role extends Model implements RoleInterface, CacheableInterface
 {
     /**
      * @Primary
@@ -62,6 +64,8 @@ class Role extends Model implements RoleInterface
     /**
      * Use trait for timestamp functionality.
      */
+    use CacheKeyTrait;
+
     use TimestampableTrait;
 
     /**
