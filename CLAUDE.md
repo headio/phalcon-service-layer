@@ -17,7 +17,7 @@
 | `Repository/Factory.php` | `Factory::create(FQCN)` checks that the class exists and implements `RepositoryInterface`, then instantiates it. |
 | `Repository/Traits/RelationshipTrait.php` | `synchronize`, `link`, `unlink` for many-to-many relations. |
 | `Repository/Traits/CacheableTrait.php` | Overrides the find methods to fire `cache:append` / `cache:fetch` events. The repository must implement `EventsAwareInterface` and have an events manager. |
-| `Listener/CacheListener.php` | Handles the `cache:*` events (`append`, `fetch`), using `Cache\Manager`. Namespace is `...\ServiceLayer\Listener`. The README wrongly says `...\Cache\Listener`. |
+| `Listener/CacheListener.php` | Handles the `cache:*` events (`append`, `fetch`), using `Cache\Manager`. Namespace is `Headio\Phalcon\ServiceLayer\Listener`. |
 | `Cache/Manager.php` | Builds versioned cache keys per model (the version is bumped to invalidate), `appendCache`, `fromCache` (cache-aside), `invalidateCache`. |
 | `Model/AbstractModel.php` | Base class every model must extend. Implements `ModelInterface`: `getPrimaryKey`, `getPropertyBindType`, `getValidationErrors`, and static `query()`, which returns the library's `Criteria`. |
 | `Model/Criteria.php` | Extends Phalcon Criteria with fluent `eq/notEq/gt/gte/lt/lte/in/notIn/like/notLike/isNull/isNotNull` and `getCacheParams`. Uses the `Filter\Condition` constants (AND/OR). |

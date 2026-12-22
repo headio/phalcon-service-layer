@@ -346,7 +346,7 @@ namespace App\Service;
 
 use App\Domain\Repository\Foo as Repository;
 use App\Domain\Service\Foo as Service;
-use Headio\Phalcon\ServiceLayer\Cache\Listener\CacheListener;
+use Headio\Phalcon\ServiceLayer\Listener\CacheListener;
 use Headio\Phalcon\ServiceLayer\Repository\Factory;
 use Phalcon\Di\ServiceProviderInterface;
 use Phalcon\Di\DiInterface;
