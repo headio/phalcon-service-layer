@@ -39,7 +39,7 @@ class TimestampableCest
         $method = $I->getClassMethod($this->behavior, 'getOptions');
         $result = $method->invoke($this->behavior);
 
-        expect_that(!empty($result));
+        expect(!empty($result))->toBeTrue();
     }
 
     public function behaviorHasNoOptions(IntegrationTester $I)
@@ -50,7 +50,7 @@ class TimestampableCest
         $method = $I->getClassMethod($behavior, 'getOptions');
         $result = $method->invoke($behavior);
 
-        expect_that(empty($result));
+        expect(empty($result))->toBeTrue();
     }
 
     public function behaviorHasEventHook(IntegrationTester $I)
@@ -60,7 +60,7 @@ class TimestampableCest
         $method = $I->getClassMethod($this->behavior, 'mustTakeAction');
         $result = $method->invoke($this->behavior, 'beforeEvent');
 
-        expect_that(is_bool($result));
+        expect(is_bool($result))->toBeTrue();
     }
 
     public function behaviorTakesNoAction(IntegrationTester $I)
@@ -70,7 +70,7 @@ class TimestampableCest
         $method = $I->getClassMethod($this->behavior, 'mustTakeAction');
         $result = $method->invoke($this->behavior, 'afterDelete');
 
-        expect($result)->equals(false);
+        expect($result)->toEqual(false);
     }
 
     public function behaviorTakesActionOnBeforeValidationOnCreateEventHook(IntegrationTester $I)
@@ -79,8 +79,8 @@ class TimestampableCest
 
         $this->behavior->notify('beforeValidationOnCreate', $this->model);
 
-        expect($this->model->getCreated())->isInstanceOf('DateTimeImmutable');
-        expect($this->model->getModified())->isInstanceOf('DateTimeImmutable');
+        expect($this->model->getCreated())->toBeInstanceOf('DateTimeImmutable');
+        expect($this->model->getModified())->toBeInstanceOf('DateTimeImmutable');
     }
 
     public function behaviorTakesActionOnBeforeValidationOnUpdateEventHook(IntegrationTester $I)
@@ -88,6 +88,6 @@ class TimestampableCest
         $I->wantToTest('the behavior takes action on `beforeValidationOnUpdate` event hook');
         $this->behavior->notify('beforeValidationOnUpdate', $this->model);
 
-        expect($this->model->getModified())->isInstanceOf('DateTimeImmutable');
+        expect($this->model->getModified())->toBeInstanceOf('DateTimeImmutable');
     }
 }

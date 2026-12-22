@@ -30,38 +30,26 @@ class ModelTest extends UnitTest
 
     public function testReturnPrimaryKeyDefinition(): void
     {
-        $this->specify(
-            'Model should return expected primary key attribute',
-            function () {
-                expect(
-                    (new Role())->getPrimarykey()
-                )->equals('id');
-            }
-        );
+        // Model should return expected primary key attribute
+        expect(
+            (new Role())->getPrimarykey()
+        )->toEqual('id');
     }
 
     public function testReturnPropertyBindTypeDefinition(): void
     {
-        $this->specify(
-            'Model should return expected attribute bind type',
-            function () {
-                expect(
-                    (new Role())->getPropertyBindType('label')
-                )->equals(Column::BIND_PARAM_STR);
-            }
-        );
+        // Model should return expected attribute bind type
+        expect(
+            (new Role())->getPropertyBindType('label')
+        )->toEqual(Column::BIND_PARAM_STR);
     }
 
     public function testReturnQueryCriteria(): void
     {
-        $this->specify(
-            'Model should return instance of query criteria',
-            function () {
-                expect(
-                    Role::query($this->di),
-                )->isInstanceOf(CriteriaInterface::class);
-            }
-        );
+        // Model should return instance of query criteria
+        expect(
+            Role::query($this->di),
+        )->toBeInstanceOf(CriteriaInterface::class);
     }
 
 }

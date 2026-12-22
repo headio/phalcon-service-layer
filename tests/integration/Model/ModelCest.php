@@ -78,8 +78,8 @@ class ModelCest
             $result = $model->create();
         } catch (ValidationFailed) {
             $result = $model->getValidationErrors();
-            expect_that(is_array($result));
-            expect($result)->hasKey('email');
+            expect(is_array($result))->toBeTrue();
+            expect($result)->arrayToHaveKey('email');
         }
     }
 

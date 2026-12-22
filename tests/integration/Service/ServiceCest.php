@@ -35,7 +35,7 @@ class ServiceCest
         $data = $this->data();
         $result = $this->service->createModel($data);
 
-        expect($result)->true();
+        expect($result)->toBeTrue();
     }
 
     public function canUpdateRecord(IntegrationTester $I)
@@ -46,7 +46,7 @@ class ServiceCest
         $model->setName('Jane Doe');
         $result = $this->service->updateModel($model);
 
-        expect($result)->true();
+        expect($result)->toBeTrue();
     }
 
     public function canDeleteRecord(IntegrationTester $I)
@@ -56,7 +56,7 @@ class ServiceCest
         $model = $this->service->getModel(1);
         $result = $this->service->deleteModel($model);
 
-        expect($result)->true();
+        expect($result)->toBeTrue();
     }
 
     private function data(): array
