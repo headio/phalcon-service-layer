@@ -38,7 +38,7 @@ Everything runs in Docker (`docker-compose.yml`: `php`, `mysql`, `redis`), wrapp
 make build      # build the php image for PHP_VERSION (default 8.5); again when the Dockerfile changes
 make check      # lint (php-cs-fixer dry run), psalm, test: what CI runs
 make test       # unit + integration suites; starts mysql and redis
-make coverage   # suites with pcov coverage, written to tests/_output
+make coverage   # suites with pcov coverage, written to tests/_output; coverage stays local, CI uploads none
 make fix        # apply the code style
 make shell      # bash in the php container, mysql and redis up
 make down       # stop mysql and redis; the next run reloads the dump

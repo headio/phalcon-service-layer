@@ -8,7 +8,24 @@ release-please, and a single `main` branch in place of the version branches.
 Every step is one pull request into `main`, titled with a Conventional Commit.
 The phases are in dependency order.
 
-## Where things stand (2026-12-22)
+## Status: complete (2026-12-22)
+
+Every phase, the follow-up and the open decision are done. The outcome:
+
+- `main` is the only branch: protected, rebase-merged, with the `checks`
+  status required.
+- `make check` runs code style, Psalm and the suites in Docker against MySQL
+  and Redis, on PHP 8.2 (the floor) and 8.5. GitHub Actions runs the same
+  checks on every pull request, in one job.
+- release-please cuts each release from the commits merged to `main`.
+  v5.0.0 (PHP 8.2+, Phalcon 5.23+) was the first.
+- The README's examples match the code, and it has a contributing section.
+  CLAUDE.md holds the same rules for Claude Code.
+
+From here, changes follow the workflow in the README's "Contributing" section
+and in CLAUDE.md, and this file stays as a record of how the move was made.
+
+## Where things stood (2026-12-22, before the roadmap)
 
 - **Branches on GitHub:** `3.x`, `3.4`, `4.x`, `4.1`, `5.x` (the default) and
   `5.0`. The last commit was on 2023-02-11, on `5.x`. (All retired in
@@ -191,8 +208,11 @@ One PR, one commit per item, so release-please sees the `feat!` and each
   Breaking `Criteria` three ways (a method ignoring its type, a case-sensitive
   type, a stalled placeholder counter) fails 1, 2 and 29 of the 32 tests.
 
-## Open decisions
+## Decisions
 
-1. **Coverage reporting.** Coveralls is gone. Keep coverage local
-   (`make coverage`) as phalcon-bootstrap does, or add an upload. An upload
-   costs Actions minutes.
+- [x] **Coverage reporting stays local** (decided 2026-12-22), as in
+  phalcon-bootstrap. `make coverage` runs the suites with pcov and writes
+  `tests/_output/coverage.xml` (not committed). CI uploads nothing, which
+  keeps its Actions minutes low. The baseline when this was decided: 81.22%
+  of lines (463/570) and 74.73% of methods (71/95); 8 of 16 classes fully
+  covered.
