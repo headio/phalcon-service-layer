@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.0.1](https://github.com/headio/phalcon-service-layer/compare/v5.0.0...v5.0.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* cache falsy values in Manager::fromCache() ([1b27c0c](https://github.com/headio/phalcon-service-layer/commit/1b27c0ca89bc36da88e9f7af297ad990865a073d))
+* generate cache keys for model names without a namespace ([edc3bcc](https://github.com/headio/phalcon-service-layer/commit/edc3bccc47115c08da80ee4213f927a3f5c668e0))
+
 ## [5.0.0](https://github.com/headio/phalcon-service-layer/compare/v3.7.0...v5.0.0) (2026-12-22)
 
 
