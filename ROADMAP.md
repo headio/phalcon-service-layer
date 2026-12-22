@@ -55,7 +55,7 @@ Non-breaking, so these release as 5.x.
       switch to phalcon-bootstrap's workflow, to keep the two in step.
 - [ ] `feat: deprecate CriteriaInterface::getCacheParams()`, for removal in
       6.0. This releases 5.3.0, the last 5.x feature release.
-- [ ] Decide the open questions below. Phases 2 to 4 depend on them.
+- [x] Decide the open questions (2026-12-22): see "Decisions" below.
 - [ ] Set `RELEASE_AUTOMERGE=false` once 5.3.0 is out.
 
 ## Phase 1: PHP 8.3
@@ -79,27 +79,25 @@ Non-breaking, so these release as 5.x.
 - [ ] `feat!: remove CriteriaInterface::getCacheParams()`.
 - [ ] `feat!: require a cacheStore service for CacheInvalidateable`. Drop the
       `cacheManager` fallback.
-- [ ] Generation keys, depending on decision 1: keep `Manager`'s format, or
-      `feat!: store model generations under readable keys`.
+- [ ] `feat!: store model generations under readable keys`
+      (`generation.Stub.Domain.Model.Role`), per decision 1.
 
 What happens to existing caches:
 - Entries the manager wrote are never read again, and expire with their TTL.
 - Its model-version keys (`setForever`) stay in use as the store's
-  generations, unless decision 1 renames them. Renamed, every store entry
-  that depends on a model misses once and is rewritten.
+  generations only until they're renamed (decision 1); after that, every
+  store entry that depends on a model misses once and is rewritten, and the
+  old keys are left over: they're `setForever`, so delete them by hand if
+  that matters (`StubDomainModelRole` and the like).
 
 ## Phase 3: Cache store
 
 Breaking changes first, as only 6.0 can take them:
 
-- [ ] Depending on decision 2: `feat!: touch related records without saving
-      them`. `Touchable` would update `revision` and `modified` with one
+- [ ] `feat!: touch related records without saving them`, per decision 2. `Touchable` would update `revision` and `modified` with one
       UPDATE, skipping the parent's validation and behaviors, as Rails'
       `touch` does. Touches would then cascade only through `Touchable`
       itself.
-- [ ] Depending on decision 3: `feat!: make every model cacheable`.
-      `AbstractModel` would implement `CacheableInterface` with
-      `CacheKeyTrait`.
 
 Additions, which can also come in 6.x:
 
@@ -114,7 +112,9 @@ Additions, which can also come in 6.x:
 - [ ] Test the Revisionable read-back after a failed save (the `notSaved`
       path).
 
-## Phase 4: Package split (only if decision 4 says yes)
+## Phase 4: Package split: not in 6.0 (decision 4)
+
+Kept for when a second project needs the store:
 
 - [ ] Create `headio/phalcon-cache` with the store, `CacheableInterface`,
       `CacheKeyTrait`, `Revisionable` and `Touchable`, and set it up like
@@ -142,22 +142,19 @@ Additions, which can also come in 6.x:
   `php:8.6-cli` image also reports itself as ZTS, worth checking against
   Phalcon then.
 
-## Open decisions
+## Decisions
 
-1. **Generation keys.** Keep `Manager`'s format (`StubDomainModelRole`) or
-   move to readable keys (`generation.Stub.Domain.Model.Role`)?
-   Recommendation: **readable keys**. They match the store's other keys, and
-   a major release is the time to change them. The cost is one miss per
-   dependent entry after upgrading.
-2. **Touchable.** Keep saving the parent through the ORM, which runs its
-   validation and behaviors, or touch it with one UPDATE, as Rails does?
-   Recommendation: **one UPDATE**. A touch shouldn't fail on a parent's
-   unrelated validation rule, and it's cheaper.
-3. **Cacheable by default.** Should `AbstractModel` implement
-   `CacheableInterface`? Recommendation: **no**. A model may already have
-   `getCacheKey()`, and the `revision` column a version needs is a schema
-   change each application should choose.
-4. **Package split.** Move the store into `headio/phalcon-cache`?
-   Recommendation: **not in 6.0**, unless a second project needs it by then.
-   It still has one user, and a split with class aliases stays possible in a
-   6.x minor.
+Taken on 2026-12-22, following the recommendations.
+
+1. **Generation keys: readable.** Model generations move to keys like
+   `generation.Stub.Domain.Model.Role`, matching the store's other keys. The
+   cost is one miss per dependent entry after upgrading.
+2. **Touchable: one UPDATE.** A touch updates the parent's `revision` and
+   `modified` directly, without saving it through the ORM, so it can't fail
+   on the parent's unrelated validation, as with Rails' `touch`.
+3. **Cacheable by default: no.** `AbstractModel` stays as it is. A model may
+   already have `getCacheKey()`, and the `revision` column a version needs is
+   a schema change each application chooses.
+4. **Package split: not in 6.0.** The store stays in this package, under
+   `Headio\Phalcon\ServiceLayer\Cache`, until a second project needs it; a
+   split with class aliases stays possible in a 6.x minor.
