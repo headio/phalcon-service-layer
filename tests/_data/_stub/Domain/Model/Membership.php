@@ -13,8 +13,8 @@ use Headio\Phalcon\ServiceLayer\Model\AbstractModel as Model;
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Touchable;
 
 /**
- * The Role_User join table again, touching its user on every change:
- * RoleUser stays free of behaviors for the relationship tests.
+ * The Role_User join table again, touching its user with one UPDATE on
+ * every change: RoleUser stays free of behaviors for the relationship tests.
  *
  * @Source("Role_User")
  *
@@ -53,6 +53,6 @@ class Membership extends Model
     public function initialize(): void
     {
         parent::initialize();
-        $this->addBehavior(new Touchable(['touch' => ['user']]));
+        $this->addBehavior(new Touchable(['touch' => ['user'], 'save' => false]));
     }
 }

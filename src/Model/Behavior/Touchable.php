@@ -18,6 +18,7 @@ use Phalcon\Mvc\Model\BehaviorInterface;
 use function array_merge;
 use function implode;
 use function in_array;
+use function method_exists;
 use function sprintf;
 
 /**
@@ -28,15 +29,22 @@ use function sprintf;
  *
  * ```php
  * $this->addBehavior(new Touchable(['touch' => ['user']]));
+ * $this->addBehavior(new Touchable(['touch' => ['user'], 'save' => false]));
  * ```
  *
- * The options name relation aliases, usually belongs-to relations. A touch
- * is one UPDATE of the related record, as in Rails: it adds 1 to its
- * `revision` and sets its `modified` time, whichever of the two columns it
- * has, without saving it through the ORM, so its validation and behaviors
- * don't run and can't make the touch fail. It then fires `afterTouch` on
- * the record, which a Touchable behavior of its own answers by touching its
- * related records in turn, so touches cascade upwards.
+ * `touch` names relation aliases, usually belongs-to relations. How a
+ * related record is touched depends on `save`:
+ *
+ * - `true` (the default): it is saved through the ORM, with its
+ *   modification time set. Its validation and behaviors run, so a touch can
+ *   fail on them, and its own behaviors, such as Revisionable, do the rest.
+ * - `false`: one UPDATE, as in Rails, adds 1 to its `revision` and sets its
+ *   `modified` time, whichever of the two columns it has. Its validation and
+ *   behaviors don't run, so they can't make the touch fail. It then receives
+ *   an `afterTouch` event.
+ *
+ * Either way a Touchable behavior of the related record cascades the touch
+ * upwards: after its save, or on `afterTouch`.
  *
  * Only changes made through the model touch: PHQL statements, such as
  * RelationshipTrait::unlink(), fire no model events.
@@ -68,10 +76,24 @@ class Touchable extends Behavior implements BehaviorInterface
                 continue;
             }
 
-            if ($this->touch($related)) {
+            if (($this->getOptions()['save'] ?? true) !== false) {
+                $this->save($related);
+            } elseif ($this->touch($related)) {
                 $related->fireEvent('afterTouch');
             }
         }
+    }
+
+    /**
+     * Save the record through the ORM with its modification time set.
+     */
+    private function save(ModelInterface $record): void
+    {
+        if (method_exists($record, 'setModified')) {
+            $record->setModified(new DateTimeImmutable('now'));
+        }
+
+        $record->update();
     }
 
     /**
