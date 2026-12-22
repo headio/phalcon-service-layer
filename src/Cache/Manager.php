@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Headio\Phalcon\ServiceLayer\Cache;
 
 use Headio\Phalcon\ServiceLayer\Model\CriteriaInterface;
+use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
 use Phalcon\Config\ConfigInterface;
 use Phalcon\Mvc\Model\QueryInterface;
 use Phalcon\Support\Helper\Json\Encode as Json;
@@ -23,7 +24,7 @@ use function array_merge;
 use function microtime;
 use function preg_replace;
 use function sha1;
-use function str_contains;
+use function sprintf;
 
 /**
  * Cache management component for the service layer.
@@ -155,10 +156,9 @@ class Manager implements ManagerInterface
      */
     private function normalizeKey(string $model): string
     {
-        if (str_contains($model, '\\')) {
-            $key = preg_replace('/[^a-zA-Z0-9-_.=\s—–-]+/u', '', $model);
-        }
-
-        return $key;
+        return preg_replace('/[^a-zA-Z0-9-_.=\s—–-]+/u', '', $model)
+            ?? throw new InvalidArgumentException(
+                sprintf('Invalid model name "%s" for a cache key.', $model)
+            );
     }
 }
