@@ -59,6 +59,14 @@ To move a repository across:
 - **CacheInvalidateable needs a `cacheStore` service.** It no longer falls
   back to `cacheManager`, and throws a `RuntimeException` naming the service
   when there is none.
+- **Model generations move to readable keys.** A model's generation, which
+  versions the store's entries that depend on it, was stored under the key
+  the cache manager used (`AppDomainModelRole` for `App\Domain\Model\Role`);
+  it is now `generation.App.Domain.Model.Role`. After upgrading, each entry that
+  depends on a model misses once and is rewritten. The old keys were written
+  without a TTL, so they stay until deleted: remove them from the cache if
+  that matters, e.g. with `redis-cli --scan --pattern '<prefix>*Model*'`
+  to find them.
 
 ## PHP 8.3
 

@@ -153,6 +153,21 @@ class StoreCest
         $I->assertSame('after', $this->store->fetch(['role', 'labels'], fn () => 'after', dependsOn: [Role::class]));
     }
 
+    public function keepsGenerationsUnderReadableKeys(IntegrationTester $I): void
+    {
+        $I->wantToTest('storing a model generation under a key built like any other');
+
+        // the key the cache manager kept it under until 7.0; a cache that
+        // predates 7.0 may still hold one, so start without it
+        $cache = $I->getService('modelsCache');
+        $cache->delete('StubDomainModelRole');
+
+        $this->store->touch(Role::class);
+
+        $I->assertTrue($cache->has('generation.Stub.Domain.Model.Role'));
+        $I->assertFalse($cache->has('StubDomainModelRole'));
+    }
+
     public function refreshesWhenCacheInvalidateableTouchesADependency(IntegrationTester $I): void
     {
         $I->wantToTest('refreshing an entry when CacheInvalidateable starts a new generation for a model it depends on');
