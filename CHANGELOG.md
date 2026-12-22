@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.3.0](https://github.com/headio/phalcon-service-layer/compare/v5.2.0...v5.3.0) (2026-12-22)
+
+
+### Features
+
+* deprecate CriteriaInterface::getCacheParams() ([3fa021e](https://github.com/headio/phalcon-service-layer/commit/3fa021ee41370cd76d5acfa59f87a7342e5cedd1))
+
 ## [5.2.0](https://github.com/headio/phalcon-service-layer/compare/v5.1.0...v5.2.0) (2026-12-22)
 
 
