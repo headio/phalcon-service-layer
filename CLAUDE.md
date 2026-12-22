@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository. [README.md](README.md)
 
 `headio/phalcon-service-layer` is a small PHP **library** (not an app) that adds a repository/service layer on top of Phalcon 5's active-record ORM. Controllers call **services** (business logic). Services call **repositories** (all queries live there). Models still save themselves, because Phalcon is active record. The goal is testability and keeping logic out of controllers.
 
-- PHP `^8.2`, `ext-phalcon ^5.23`, `ext-mbstring`. The Docker image builds Phalcon 5.24.1; CI uses `setup-php`'s prebuilt Phalcon, which on PHP 8.5 is 5.23, hence the floor.
+- PHP `^8.3`, `ext-phalcon ^5.23`, `ext-mbstring`. The Docker image builds Phalcon 5.24.1; CI uses `setup-php`'s prebuilt Phalcon, which on PHP 8.5 is 5.23, hence the floor.
 - PSR-4: `Headio\Phalcon\ServiceLayer\` → `src/`
 - License MIT.
 - `vendor/`, `composer.lock`, `composer.lock.php*` and `.env` are not committed.
@@ -49,16 +49,16 @@ make down       # stop mysql and redis; the next run reloads the dump
 ```
 
 - `make install` copies `.env.dist` to `.env` if missing, then syncs `vendor/` to `composer.lock.php<version>` (resolving it if missing). `make update` refreshes only the current version's lock.
-- Other PHP versions: `PHP_VERSION=8.2 make build check`. Each version has its own image (`phalcon-service-layer:php<version>`) and lock.
+- Other PHP versions: `PHP_VERSION=8.3 make build check`. Each version has its own image (`phalcon-service-layer:php<version>`) and lock.
 - MySQL keeps its data in tmpfs, so `make down` resets it to `tests/_data/dump.sql`.
-- A change is done when `make check` passes on PHP 8.2 (the oldest supported) and on the default.
+- A change is done when `make check` passes on PHP 8.3 (the oldest supported) and on the default.
 
 ## CI
 
 `.github/workflows/ci.yml` is one job, `checks`, built to spend as few Actions minutes as possible. Keep it that way:
 
 - It runs on pull requests only (and by hand), never on push to `main`: a rebase merge puts the tested tree on `main`.
-- One runner tests PHP 8.2 (style, Psalm, tests) and then 8.5 (tests). Don't turn it into a matrix: each job is billed rounded up to a minute.
+- One runner tests PHP 8.3 (style, Psalm, tests) and then 8.5 (tests). Don't turn it into a matrix: each job is billed rounded up to a minute.
 - Phalcon comes prebuilt from `setup-php` (`phalcon5`), never compiled in CI. MySQL and Redis are service containers of the same job; a step loads `tests/_data/dump.sql` and writes `.env` from `.env.dist` with the hosts set to `127.0.0.1`.
 - Docs-only and release-please PRs skip the PHP steps but still report `checks`, which branch protection requires. Skip work in steps, never with a job-level `if:` or a `paths` filter, or the required check never reports.
 
@@ -74,9 +74,9 @@ make down       # stop mysql and redis; the next run reloads the dump
 
 - Every file starts with the MIT header docblock and `declare(strict_types=1);`. Global functions are imported with `use function ...;`.
 - Interfaces sit next to their implementations (`FooInterface` + `Foo`). Docblocks use `{@inheritDoc}`.
-- PHP 8.2 features at most (enums, readonly classes and properties are fine; no typed class constants or other 8.3+ syntax). Methods that override or implement carry `#[\Override]` (ignored before 8.3; Psalm requires it).
+- PHP 8.3 features at most (typed class constants, `json_validate()` and readonly classes are fine; no 8.4+ syntax such as property hooks or asymmetric visibility). Methods that override or implement carry `#[\Override]`, which PHP checks: a method marked so that overrides nothing is a compile error.
 - Nullable parameters say so: `?Type $x = null` or `A|B|null $x = null`, never `Type $x = null`.
-- Psalm checks `src/` (`psalm.xml`); php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP82Migration`.
+- Psalm checks `src/` (`psalm.xml`); php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP83Migration`.
 - A bug fix comes with a test that fails without it.
 - Keep queries in repositories and business logic in services. Controllers only talk to services.
 - Throw the library's own exceptions (`src/Exception/`, all implementing `ExceptionInterface`), not bare `\Exception` or `\RuntimeException`.

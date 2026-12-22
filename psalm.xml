@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <psalm
     errorLevel="5"
-    phpVersion="8.2"
+    phpVersion="8.3"
     findUnusedCode="false"
     name="Headio phalcon service layer"
     allowStringToStandInForClass="true"

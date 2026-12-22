@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 15
     env:
       # the oldest PHP supported, and the newest that Phalcon supports
-      PHP_OLDEST: "8.2"
+      PHP_OLDEST: "8.3"
       PHP_NEWEST: "8.5"
     # The same images and credentials as docker-compose.yml.
     services:
