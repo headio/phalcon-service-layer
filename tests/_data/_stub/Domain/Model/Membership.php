@@ -53,6 +53,6 @@ class Membership extends Model
     public function initialize(): void
     {
         parent::initialize();
-        $this->addBehavior(new Touchable(['touch' => ['user'], 'save' => false]));
+        $this->addBehavior(new Touchable(['touch' => ['user']]));
     }
 }

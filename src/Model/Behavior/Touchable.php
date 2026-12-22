@@ -29,19 +29,19 @@ use function sprintf;
  *
  * ```php
  * $this->addBehavior(new Touchable(['touch' => ['user']]));
- * $this->addBehavior(new Touchable(['touch' => ['user'], 'save' => false]));
+ * $this->addBehavior(new Touchable(['touch' => ['user'], 'save' => true]));
  * ```
  *
  * `touch` names relation aliases, usually belongs-to relations. How a
  * related record is touched depends on `save`:
  *
- * - `true` (the default): it is saved through the ORM, with its
+ * - `false` (the default since 8.0): one UPDATE, as in Rails, adds 1 to its
+ *   `revision` and sets its `modified` time, whichever of the two columns it
+ *   has. Its validation and behaviors don't run, so they can't make the
+ *   touch fail. It then receives an `afterTouch` event.
+ * - `true` (the behavior before 8.0): it is saved through the ORM, with its
  *   modification time set. Its validation and behaviors run, so a touch can
  *   fail on them, and its own behaviors, such as Revisionable, do the rest.
- * - `false`: one UPDATE, as in Rails, adds 1 to its `revision` and sets its
- *   `modified` time, whichever of the two columns it has. Its validation and
- *   behaviors don't run, so they can't make the touch fail. It then receives
- *   an `afterTouch` event.
  *
  * Either way a Touchable behavior of the related record cascades the touch
  * upwards: after its save, or on `afterTouch`.
@@ -76,7 +76,7 @@ class Touchable extends Behavior implements BehaviorInterface
                 continue;
             }
 
-            if (($this->getOptions()['save'] ?? true) !== false) {
+            if (($this->getOptions()['save'] ?? false) === true) {
                 $this->save($related);
             } elseif ($this->touch($related)) {
                 $related->fireEvent('afterTouch');

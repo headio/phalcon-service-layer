@@ -26,12 +26,12 @@ use function str_starts_with;
 
 class TouchableCest
 {
-    public function savesTheRelatedRecordByDefault(IntegrationTester $I): void
+    public function savesTheRelatedRecordWhenAsked(IntegrationTester $I): void
     {
-        $I->wantToTest('a touch, by default, saving the related record through the ORM');
+        $I->wantToTest('a touch with save true saving the related record through the ORM');
 
         $membership = Membership::findFirst(['user_id = 2']);
-        $behavior = new Touchable(['touch' => ['user']]);
+        $behavior = new Touchable(['touch' => ['user'], 'save' => true]);
 
         $statements = $this->recordStatements($I, fn () => $behavior->notify('afterSave', $membership));
         $updates = array_values(array_filter(
@@ -51,13 +51,13 @@ class TouchableCest
         $I->assertSame(1, User::findFirst(2)->getRevision());
     }
 
-    public function runsTheRelatedRecordsValidationByDefault(IntegrationTester $I): void
+    public function runsTheRelatedRecordsValidationWhenSaving(IntegrationTester $I): void
     {
-        $I->wantToTest('a touch, by default, failing on the validation of the related record');
+        $I->wantToTest('a touch with save true failing on the validation of the related record');
 
         $I->getService('db')->execute('UPDATE `User` SET `email` = ? WHERE `id` = ?', ['not-an-email', 2]);
         $membership = Membership::findFirst(['user_id = 2']);
-        $behavior = new Touchable(['touch' => ['user']]);
+        $behavior = new Touchable(['touch' => ['user'], 'save' => true]);
 
         $I->expectThrowable(
             ValidationFailed::class,
@@ -67,7 +67,7 @@ class TouchableCest
 
     public function touchesTheRelatedRecordWithOneUpdate(IntegrationTester $I): void
     {
-        $I->wantToTest('a touch with save false being one UPDATE of the revision and modification time of the related record');
+        $I->wantToTest('a touch, by default, being one UPDATE of the revision and modification time of the related record');
 
         $statements = $this->recordStatements($I, function () {
             $membership = new Membership();
@@ -93,7 +93,7 @@ class TouchableCest
 
     public function touchesARecordThatFailsItsValidation(IntegrationTester $I): void
     {
-        $I->wantToTest('a touch with save false skipping the validation of the related record, which would reject it');
+        $I->wantToTest('a touch, by default, skipping the validation of the related record, which would reject it');
 
         // an address User's validation rejects, written past the ORM
         $I->getService('db')->execute('UPDATE `User` SET `email` = ? WHERE `id` = ?', ['not-an-email', 5]);
