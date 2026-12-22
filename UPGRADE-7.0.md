@@ -1,0 +1,65 @@
+# Upgrading to 7.0
+
+7.0 removes query caching, which 5.2 deprecated: the cache store is now
+the only way to cache. This guide covers upgrading from 6.x, or from 5.x
+(see also "PHP 8.3" below).
+
+## Before you upgrade: move off query caching on 6.x
+
+On 5.2 and later, query caching and the cache store work side by side and
+share their model generations, so you can move one query at a time while
+your application keeps running. Do that first, on 6.x (or 5.x), and upgrade
+to 7.0 once nothing uses query caching.
+
+With query caching, the repository caches every query it runs, under a key
+hashed from the SQL:
+
+```php
+// repository: class User extends QueryRepository implements EventsAwareInterface { use CacheableTrait; ... }
+$admins = $repository->remember(600)->find($criteria);  // cached for 10 minutes
+$fresh = $repository->nocache()->find($criteria);       // not cached
+```
+
+With the cache store, the repository just queries, and the service decides
+what to cache, under which name and for how long:
+
+```php
+// repository: class User extends QueryRepository { ... }, no CacheableTrait or events manager
+$admins = $this->cacheStore->fetch(
+    ['user', 'admins'],
+    fn () => $this->repository->find($criteria),
+    ttl: 600,
+    dependsOn: [UserModel::class],
+);
+$fresh = $this->repository->find($criteria);             // not cached
+```
+
+To move a repository across:
+
+1. Register the `cacheStore` service (see "Cache store" in the README), on
+   the cache the cache manager uses.
+2. Wrap each query you want cached in `fetch()`, with a name and the models
+   it reads in `dependsOn`. Models listed in **CacheInvalidateable** refresh
+   both kinds of entry meanwhile.
+3. Remove **CacheableTrait** from the repository, and the **CacheListener**
+   and events manager from its service definition.
+4. Once no repository uses query caching, remove the `cacheManager` service.
+
+## What 7.0 removes
+
+| Removed | Use instead |
+|---|---|
+| `Cache\Manager`, `Cache\ManagerInterface` and the `cacheManager` service | `Cache\Store`, as the `cacheStore` service |
+| `Listener\CacheListener` | nothing: the store needs no events |
+| `Repository\Traits\CacheableTrait`, with `remember()`, `nocache()`, `fromCache()` and `appendCache()` | `$cacheStore->fetch()` in the service |
+| `Model\CriteriaInterface::getCacheParams()` | a key you name, e.g. `['user', 'admins']` |
+
+## What 7.0 changes
+
+- **CacheInvalidateable needs a `cacheStore` service.** It no longer falls
+  back to `cacheManager`, and throws a `RuntimeException` naming the service
+  when there is none.
+
+## PHP 8.3
+
+6.0 raised the minimum to PHP 8.3, so coming from 5.x, upgrade PHP first.

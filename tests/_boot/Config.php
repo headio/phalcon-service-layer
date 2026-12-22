@@ -94,7 +94,6 @@ return [
         'Stub\Provider\Request',
         'Stub\Provider\Router',
         'Stub\Provider\Annotation',
-        'Stub\Provider\CacheManager',
         'Stub\Provider\CacheStore',
         'Stub\Provider\Db',
         'Stub\Provider\i18n',

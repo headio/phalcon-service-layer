@@ -153,7 +153,7 @@ class StoreCest
         $I->assertSame('after', $this->store->fetch(['role', 'labels'], fn () => 'after', dependsOn: [Role::class]));
     }
 
-    public function sharesGenerationsWithTheCacheManager(IntegrationTester $I): void
+    public function refreshesWhenCacheInvalidateableTouchesADependency(IntegrationTester $I): void
     {
         $I->wantToTest('refreshing an entry when CacheInvalidateable starts a new generation for a model it depends on');
 

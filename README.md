@@ -325,171 +325,9 @@ class Foo extends QueryRepository implements FooInterface
 }
 ```
 
-#### Query caching
-
-> **Deprecated since 5.2, removed in 7.0.** Query caching (**CacheableTrait**, **CacheListener** and the cache manager) hashes each query's SQL into its key. Use the [cache store](#cache-store) instead, which names its keys. Until 6.0 the two share their model generations, so **CacheInvalidateable** refreshes both, and you can move one query at a time.
-
-Query caching is handled utilizing Phalcon's event manager.
-To get started first include the **CacheableTrait** in your repository; the **EventsAwareInterface** is implemented inside the cacheable trait.
-
-```php
-declare(strict_types=1);
-
-namespace App\Domain\Repository;
-
-use App\Domain\Model\User as Model;
-use Headio\Phalcon\ServiceLayer\Model\ModelInterface;
-use Headio\Phalcon\ServiceLayer\Repository\QueryRepository;
-use Headio\Phalcon\ServiceLayer\Repository\Traits\CacheableTrait;
-use Phalcon\Events\EventsAwareInterface;
-
-class User extends QueryRepository implements UserInterface, EventsAwareInterface
-{
-    use CacheableTrait;
-
-    /**
-     * Return the model name managed by this repository.
-     */
-    protected function getModelName(): string
-    {
-        return Model::class;
-    }
-}
-```
-
-Then create a service provider for your service layer, or a repository if you want to omit the service layer and work with repositories directly. The example below utilizes Phalcon's service provider interface.
-
-```php
-declare(strict_types=1);
-
-namespace App\Provider;
-
-use App\Domain\Repository\Foo as Repository;
-use App\Domain\Service\Foo as Service;
-use Headio\Phalcon\ServiceLayer\Listener\CacheListener;
-use Headio\Phalcon\ServiceLayer\Repository\Factory;
-use Phalcon\Di\ServiceProviderInterface;
-use Phalcon\Di\DiInterface;
-use Phalcon\Events\Manager as EventsManager;
-
-class Foo implements ServiceProviderInterface
-{
-    public function register(DiInterface $di): void
-    {
-        $di->setShared(
-            'fooService',
-            function () {
-                $eventsManager = new EventsManager();
-                // factory instantiation
-                $repository = Factory::create(Repository::class);
-                $repository->setEventsManager($eventsManager);
-                $cacheManager = $this->get('cacheManager');
-                // attach the cache event listener and inject the
-                // cache manager dependency
-                $eventsManager->attach(
-                    'cache',
-                    new CacheListener(
-                        $cacheManager
-                    )
-                );
-                $service = new Service($repository);
-
-                return $service;
-            }
-        );
-    }
-}
-```
-
-##### Cache event listener
-
-The event listener provides two methods to handle caching, see below.
-
-```php
-/**
- * This event listener provides caching functionality for repositories.
- */
-class CacheListener
-{
-    public function __construct(private ManagerInterface $manager)
-    {
-    }
-
-    /**
-     * Appends a cache declaration to a Phalcon query instance.
-     */
-    public function append(
-        EventInterface $event,
-        RepositoryInterface $repository,
-        QueryInterface $query,
-    ): QueryInterface;
-
-    /**
-     * Fetches data from cache or storage using the cache-aside
-     * strategy.
-     */
-    public function fetch(
-        EventInterface $event,
-        RepositoryInterface $repository,
-        array $context,
-    ): ModelInterface|ResultsetInterface;
-}
-```
-
-To trigger a cache event, see the following concrete examples from the cacheable trait.
-
-```php
-trait CacheableTrait
-{
-    /**
-     * Fetch first record by query criteria from cache or storage.
-     *
-     * @throws NotFoundException
-     */
-    public function findFirst(CriteriaInterface $criteria): ModelInterface
-    {
-        $query = $criteria
-            ->createBuilder()
-            ->getQuery()
-            ->setUniqueRow(true)
-        ;
-        $this->eventsManager->fire('cache:append', $this, $query);
-        $model = $query->execute();
-
-        if (!$model instanceof ModelInterface) {
-            throw new NotFoundException('404 Not Found');
-        }
-
-        return $model;
-    }
-
-    /**
-     * Fetch data from cache or storage.
-     */
-    public function fromCache(
-        QueryInterface|array $query,
-        Closure $callable,
-        DateInterval|int|null $lifetime = null,
-    ): ResultsetInterface|ModelInterface|null {
-        $key = $this->cacheManager->generateKey(
-            $this->getModel(),
-            $query,
-        );
-
-        return $this->eventsManager->fire(
-            'cache:fetch',
-            $this,
-            [$key, $callable],
-        );
-    }
-
-    // ...
-}
-```
-
 ### Cache store
 
-The cache store is a second way to cache, after Rails' `Rails.cache.fetch`: you name what you cache, and each entry carries a version that decides whether it's still fresh. Keys are readable, such as `user.5.roles`, so you can find, inspect and delete them, where query caching hashes the SQL.
+The cache store caches the way Rails' `Rails.cache.fetch` does: you name what you cache, and each entry carries a version that decides whether it's still fresh. Keys are readable, such as `user.5.roles`, so you can find, inspect and delete them. (Query caching, which hashed each query's SQL into its key, was removed in 7.0: see [UPGRADE-7.0.md](UPGRADE-7.0.md).)
 
 #### Registering the store
 
@@ -509,7 +347,7 @@ class CacheStore implements ServiceProviderInterface
         $di->setShared(
             'cacheStore',
             function () use ($di) {
-                // the cache the cache manager uses, and a default TTL in seconds
+                // any Phalcon cache, and a default TTL in seconds
                 return new Store($di->get('modelsCache'), 3600);
             }
         );
@@ -517,7 +355,7 @@ class CacheStore implements ServiceProviderInterface
 }
 ```
 
-Give the store the cache that the cache manager uses: the two then share their model versions (see below). With a `cacheStore` service registered, the **CacheInvalidateable** behavior uses it, so once nothing uses query caching, the `cacheManager` service can go.
+The **CacheInvalidateable** behavior uses this `cacheStore` service, and needs it.
 
 #### Fetching
 
@@ -589,7 +427,7 @@ The store also has:
 Each entry is stored with a version. Reading it under a different version is a miss: the callback runs, and its value replaces the old one under the same key, so stale entries don't pile up. The version combines:
 
 - **the version of each record in the key.** `[$user, 'roles']` refreshes whenever the user changes;
-- **the generation of each model in `dependsOn`.** A model starts a new generation when `touch()` is called for it, or when the **CacheInvalidateable** behavior or `invalidateCache()` of the cache manager invalidates it: the store and the cache manager keep their model versions under the same keys.
+- **the generation of each model in `dependsOn`.** A model starts a new generation when `touch()` is called for it, or when the **CacheInvalidateable** behavior of a model that lists it runs (after a save or delete).
 
 A TTL still applies: the store's default, or the `ttl` given to `fetch()`.
 
@@ -661,36 +499,6 @@ After a membership is saved or deleted, its user is updated: a new revision, so 
 
 - the parent is saved through the ORM, so its validation runs;
 - statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no model events, so they don't touch.
-
-#### Moving from query caching
-
-With query caching, the repository caches every query it runs, under a key hashed from the SQL:
-
-```php
-// repository: class User extends QueryRepository implements EventsAwareInterface { use CacheableTrait; ... }
-$admins = $repository->remember(600)->find($criteria);  // cached for 10 minutes
-$fresh = $repository->nocache()->find($criteria);       // not cached
-```
-
-With the cache store, the repository just queries, and the service decides what to cache, under which name and for how long:
-
-```php
-// repository: class User extends QueryRepository { ... }, no CacheableTrait or events manager
-$admins = $this->cacheStore->fetch(
-    ['user', 'admins'],
-    fn () => $this->repository->find($criteria),
-    ttl: 600,
-    dependsOn: [UserModel::class],
-);
-$fresh = $this->repository->find($criteria);             // not cached
-```
-
-To move a repository across:
-
-1. Register the `cacheStore` service, on the cache the cache manager uses.
-2. Wrap each query you want cached in `fetch()`, with a name and the models it reads in `dependsOn`. Models listed in **CacheInvalidateable** refresh both kinds of entry meanwhile, so this can go one query at a time.
-3. Remove **CacheableTrait** from the repository, and the **CacheListener** and events manager from its service definition.
-4. Once no repository uses query caching, remove the `cacheManager` service.
 
 ### Pagination
 
