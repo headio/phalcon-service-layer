@@ -30,7 +30,7 @@
         "codeception/module-phalcon5": "^2.0.1",
         "codeception/verify": "^3.4",
         "friendsofphp/php-cs-fixer": "^3.95",
-        "headio/phalcon-bootstrap": "^5.0",
+        "headio/phalcon-bootstrap": "^5.0.1",
         "mockery/mockery": "^1.6.15",
         "monolog/monolog": "^3.0",
         "phalcon/ide-stubs": "^5.24",
