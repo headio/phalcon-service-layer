@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.2.0](https://github.com/headio/phalcon-service-layer/compare/v5.1.0...v5.2.0) (2026-12-22)
+
+
+### Features
+
+* deprecate query caching in favour of the cache store ([67879dd](https://github.com/headio/phalcon-service-layer/commit/67879dd9158c14e25f577f65b934d3bc1b935569))
+* let CacheInvalidateable start generations through the cache store ([c35a8e0](https://github.com/headio/phalcon-service-layer/commit/c35a8e047aa8c6ec9297af841a3b9c97ff0d15f2))
+
 ## [5.1.0](https://github.com/headio/phalcon-service-layer/compare/v5.0.1...v5.1.0) (2026-12-22)
 
 
