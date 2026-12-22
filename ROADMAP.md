@@ -183,10 +183,13 @@ One PR, one commit per item, so release-please sees the `feat!` and each
 
 ## Follow-ups
 
-- **Unit tests that mock their subject.** The `CriteriaTest` cases stub the
-  method they test (`eq`, `gt`, ...) on a partial mock, so they pass whatever
-  `Criteria` does. Rewrite them against a real `Criteria`, as
-  `tests/integration/Model/CriteriaCest.php` does.
+- [x] **Unit tests that mocked their subject.** The `CriteriaTest` cases
+  stubbed the method they tested on a partial mock, so they passed whatever
+  `Criteria` did. They now run a real `Criteria` against the `Role` model and
+  cover what `CriteriaCest` doesn't: OR conditions for all 12 methods, the
+  case-insensitive condition type, unique placeholders and unknown columns.
+  Breaking `Criteria` three ways (a method ignoring its type, a case-sensitive
+  type, a stalled placeholder counter) fails 1, 2 and 29 of the 32 tests.
 
 ## Open decisions
 
