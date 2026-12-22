@@ -27,7 +27,7 @@ interface RepositoryInterface
     /**
      * Return an instance of the query builder.
      */
-    public function createBuilder(array $params = null): BuilderInterface;
+    public function createBuilder(?array $params = null): BuilderInterface;
 
     /**
      * Fetch a column value by query criteria from storage.

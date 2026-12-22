@@ -42,7 +42,7 @@ class Manager implements ManagerInterface
     public function appendCache(
         string $model,
         QueryInterface $query,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): QueryInterface {
         $lifetime ??= $this->config->lifetime;
         $key = $this->generateKey($model, $query);
@@ -77,7 +77,7 @@ class Manager implements ManagerInterface
     public function fromCache(
         string $key,
         Closure $callback,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): mixed {
         $data = $this->cache->get($key);
 

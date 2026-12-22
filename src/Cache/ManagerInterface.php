@@ -22,7 +22,7 @@ interface ManagerInterface
     public function appendCache(
         string $model,
         QueryInterface $query,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): QueryInterface;
 
     /**
@@ -49,7 +49,7 @@ interface ManagerInterface
     public function fromCache(
         string $key,
         Closure $callback,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): mixed;
 
     /**

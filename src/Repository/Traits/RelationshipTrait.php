@@ -282,7 +282,7 @@ EX;
     abstract protected function getRelated(
         string $alias,
         ModelInterface $model,
-        CriteriaInterface $criteria = null,
-        string $method = null,
+        ?CriteriaInterface $criteria = null,
+        ?string $method = null,
     ): ResultsetInterface|ModelInterface|bool|int;
 }

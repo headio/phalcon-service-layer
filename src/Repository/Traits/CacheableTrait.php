@@ -38,7 +38,7 @@ trait CacheableTrait
      */
     public function appendCache(
         CriteriaInterface|QueryInterface $criteria,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): CriteriaInterface|QueryInterface {
         $criteria = $this->cacheManager->appendCache(
             $this->getModel(),
@@ -119,7 +119,7 @@ trait CacheableTrait
     public function fromCache(
         QueryInterface|array $query,
         Closure $callable,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): ResultsetInterface|ModelInterface|null {
         $key = $this->cacheManager->generateKey(
             $this->getModel(),
@@ -155,8 +155,8 @@ trait CacheableTrait
     protected function getRelated(
         string $alias,
         ModelInterface $model,
-        CriteriaInterface $criteria = null,
-        string $method = null,
+        ?CriteriaInterface $criteria = null,
+        ?string $method = null,
     ): ResultsetInterface|ModelInterface|bool|int {
         $keyParams = [
             'id' => $model->getId(),
