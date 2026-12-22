@@ -68,15 +68,6 @@ To move a repository across:
   that matters, e.g. with `redis-cli --scan --pattern '<prefix>*Model*'`
   to find them.
 
-- **Touchable touches without saving.** A touch was a save of the related
-  record through the ORM, which ran its validation and behaviors (and could
-  fail on them). It is now one UPDATE of its `revision` and `modified`
-  columns, as with Rails' `touch`. Behaviors of the related record, such as
-  **CacheInvalidateable** or **Timestampable**, no longer run on a touch; a
-  **Touchable** behavior of its own still cascades, through the new
-  `afterTouch` event. If you relied on the related record's behaviors
-  running, call them from an `afterTouch` handler.
-
 ## PHP 8.3
 
 6.0 raised the minimum to PHP 8.3, so coming from 5.x, upgrade PHP first.

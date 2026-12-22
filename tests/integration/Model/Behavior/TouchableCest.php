@@ -15,6 +15,7 @@ use Phalcon\Db\Column;
 use Phalcon\Events\Manager as EventsManager;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
+use Phalcon\Mvc\Model\ValidationFailed;
 use Stub\Domain\Model\Membership;
 use Stub\Domain\Model\Tag;
 use Stub\Domain\Model\User;
@@ -25,9 +26,48 @@ use function str_starts_with;
 
 class TouchableCest
 {
+    public function savesTheRelatedRecordByDefault(IntegrationTester $I): void
+    {
+        $I->wantToTest('a touch, by default, saving the related record through the ORM');
+
+        $membership = Membership::findFirst(['user_id = 2']);
+        $behavior = new Touchable(['touch' => ['user']]);
+
+        $statements = $this->recordStatements($I, fn () => $behavior->notify('afterSave', $membership));
+        $updates = array_values(array_filter(
+            $statements,
+            fn (string $sql) => str_starts_with($sql, 'UPDATE `User`'),
+        ));
+
+        // a save through the ORM: User's validation queries for a duplicate
+        // email first, and the UPDATE is its Revisionable's increment (an
+        // unescaped expression), not the one-UPDATE touch's
+        $I->assertNotEmpty(array_filter(
+            $statements,
+            fn (string $sql) => str_starts_with($sql, 'SELECT COUNT(*) AS `rowcount` FROM `User`'),
+        ));
+        $I->assertCount(1, $updates);
+        $I->assertStringContainsString('`revision` = revision + 1', $updates[0]);
+        $I->assertSame(1, User::findFirst(2)->getRevision());
+    }
+
+    public function runsTheRelatedRecordsValidationByDefault(IntegrationTester $I): void
+    {
+        $I->wantToTest('a touch, by default, failing on the validation of the related record');
+
+        $I->getService('db')->execute('UPDATE `User` SET `email` = ? WHERE `id` = ?', ['not-an-email', 2]);
+        $membership = Membership::findFirst(['user_id = 2']);
+        $behavior = new Touchable(['touch' => ['user']]);
+
+        $I->expectThrowable(
+            ValidationFailed::class,
+            fn () => $behavior->notify('afterSave', $membership),
+        );
+    }
+
     public function touchesTheRelatedRecordWithOneUpdate(IntegrationTester $I): void
     {
-        $I->wantToTest('a touch being one UPDATE of the revision and modification time of the related record');
+        $I->wantToTest('a touch with save false being one UPDATE of the revision and modification time of the related record');
 
         $statements = $this->recordStatements($I, function () {
             $membership = new Membership();
@@ -53,7 +93,7 @@ class TouchableCest
 
     public function touchesARecordThatFailsItsValidation(IntegrationTester $I): void
     {
-        $I->wantToTest('a touch skipping the validation of the related record, which would reject it');
+        $I->wantToTest('a touch with save false skipping the validation of the related record, which would reject it');
 
         // an address User's validation rejects, written past the ORM
         $I->getService('db')->execute('UPDATE `User` SET `email` = ? WHERE `id` = ?', ['not-an-email', 5]);

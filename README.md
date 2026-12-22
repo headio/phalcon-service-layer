@@ -495,9 +495,15 @@ class Membership extends AbstractModel
 }
 ```
 
-After a membership is saved or deleted, its user is touched: one UPDATE adds 1 to the user's `revision` and sets its `modified` time (whichever of the two columns it has), so entries keyed on the user refresh. As with Rails' `touch`, the user isn't saved through the ORM: its validation and behaviors don't run, so a touch can't fail on them. The touched user then receives an `afterTouch` event; a **Touchable** behavior of its own answers it by touching its related records in turn, so touches cascade upwards.
+After a membership is saved or deleted, its user is touched, so entries keyed on the user refresh. By default the user is saved through the ORM with its `modified` time set: its validation and behaviors run (so its **Revisionable** counts a new revision), and a touch can fail on them.
 
-`modified` is written in the column's type: a Unix timestamp in an integer column, as **TimestampableTrait** keeps it, or a date and time in a date-time column.
+With `'save' => false`, a touch is one UPDATE instead, as with Rails' `touch`: it adds 1 to the user's `revision` and sets its `modified` time, whichever of the two columns it has, without the user's validation or behaviors, so a touch can't fail on them. `modified` is written in the column's type: a Unix timestamp in an integer column, as **TimestampableTrait** keeps it, or a date and time in a date-time column. The user then receives an `afterTouch` event.
+
+```php
+$this->addBehavior(new Touchable(['touch' => ['user'], 'save' => false]));
+```
+
+Either way, a **Touchable** behavior of the user's own cascades the touch upwards: after the user's save, or on `afterTouch`.
 
 Statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no model events, so they don't touch.
 
