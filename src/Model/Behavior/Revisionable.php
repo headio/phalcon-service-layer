@@ -9,15 +9,11 @@ declare(strict_types=1);
 
 namespace Headio\Phalcon\ServiceLayer\Model\Behavior;
 
-use Phalcon\Db\Enum;
 use Phalcon\Db\RawValue;
 use Phalcon\Mvc\Model;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
 use Phalcon\Mvc\Model\BehaviorInterface;
-
-use function implode;
-use function sprintf;
 
 /**
  * Counts every save in the record's `revision` column (RevisionableTrait),
@@ -35,6 +31,8 @@ use function sprintf;
  */
 class Revisionable extends Behavior implements BehaviorInterface
 {
+    use RecordSqlTrait;
+
     private const COLUMN = 'revision';
 
     /**
@@ -83,34 +81,5 @@ class Revisionable extends Behavior implements BehaviorInterface
             /** @psalm-suppress InvalidArgument */
             $model->setSnapshotData($snapshot);
         }
-    }
-
-    /**
-     * Read the record's revision from the write connection, which sees the
-     * update even inside an uncommitted transaction.
-     */
-    private function readRevision(ModelInterface $model): int
-    {
-        $connection = $model->getWriteConnection();
-        $conditions = [];
-        $values = [];
-
-        foreach ($model->getModelsMetaData()->getPrimaryKeyAttributes($model) as $attribute) {
-            $conditions[] = $connection->escapeIdentifier($attribute) . ' = ?';
-            $values[] = $model->readAttribute($attribute);
-        }
-
-        $source = $model->getSchema()
-            ? [$model->getSchema(), $model->getSource()]
-            : $model->getSource();
-        $sql = sprintf(
-            'SELECT %s FROM %s WHERE %s',
-            $connection->escapeIdentifier(self::COLUMN),
-            $connection->escapeIdentifier($source),
-            implode(' AND ', $conditions),
-        );
-        $row = $connection->fetchOne($sql, Enum::FETCH_NUM, $values);
-
-        return (int) ($row[0] ?? 0);
     }
 }
