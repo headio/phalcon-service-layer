@@ -15,6 +15,7 @@ use IntegrationTester;
 use Stub\Domain\Model\Membership;
 use Stub\Domain\Model\Role;
 use Stub\Domain\Model\User;
+use Stub\Provider\CacheStore as CacheStoreProvider;
 
 class StoreCest
 {
@@ -163,6 +164,26 @@ class StoreCest
         $role->update();
 
         $I->assertSame('after', $this->store->fetch(['user', 'admins'], fn () => 'after', dependsOn: [User::class]));
+    }
+
+    public function sharesGenerationsWithoutAStoreService(IntegrationTester $I): void
+    {
+        $I->wantToTest('CacheInvalidateable falling back to the cache manager when no cacheStore service is registered');
+
+        $di = $I->getApplication()->getDI();
+        $di->remove('cacheStore');
+
+        try {
+            $this->store->fetch(['user', 'admins'], fn () => 'before', dependsOn: [User::class]);
+
+            $role = Role::findFirst(5);
+            $role->assign(['label' => 'Visitor']);
+            $role->update();
+
+            $I->assertSame('after', $this->store->fetch(['user', 'admins'], fn () => 'after', dependsOn: [User::class]));
+        } finally {
+            (new CacheStoreProvider())->register($di);
+        }
     }
 
     public function refreshesWhenAChildTouchesTheRecord(IntegrationTester $I): void

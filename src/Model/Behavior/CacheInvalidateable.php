@@ -13,6 +13,16 @@ use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
 use Phalcon\Mvc\Model\BehaviorInterface;
 
+/**
+ * After a record is saved or deleted, starts a new generation for each
+ * model listed under `invalidate`, refreshing the cache store's entries
+ * that depend on them (and the cache manager's queries for them). It uses
+ * the `cacheStore` service when one is registered, else `cacheManager`.
+ *
+ * ```php
+ * $this->addBehavior(new CacheInvalidateable(['invalidate' => [Role::class, User::class]]));
+ * ```
+ */
 class CacheInvalidateable extends Behavior implements BehaviorInterface
 {
     /**
@@ -23,9 +33,22 @@ class CacheInvalidateable extends Behavior implements BehaviorInterface
     {
         $collection = $this->getOptions($type)['invalidate'] ?? $this->getOptions()['invalidate'] ?? [];
 
-        // evict all cached data for a model or collection of models
-        if ($type === 'afterDelete' || $type === 'afterSave') {
-            $model->getDI()->get('cacheManager')->invalidateCache($collection);
+        if ($type !== 'afterDelete' && $type !== 'afterSave') {
+            return;
         }
+
+        // Start a new generation for each model, refreshing every entry that
+        // depends on it. The cache store and the cache manager keep model
+        // generations under the same keys, so either service will do; the
+        // store is preferred, as the cache manager is deprecated.
+        $di = $model->getDI();
+
+        if ($di->has('cacheStore')) {
+            $di->get('cacheStore')->touch(...$collection);
+
+            return;
+        }
+
+        $di->get('cacheManager')->invalidateCache($collection);
     }
 }
