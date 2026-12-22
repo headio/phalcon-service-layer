@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.1.0](https://github.com/headio/phalcon-service-layer/compare/v5.0.1...v5.1.0) (2026-12-22)
+
+
+### Features
+
+* add a cache store with named, versioned keys ([4aa1554](https://github.com/headio/phalcon-service-layer/commit/4aa15544d1f2e8bda8b0fdd89efe71a80d99af75))
+* count every save in a revision column for cache versions ([f2e190d](https://github.com/headio/phalcon-service-layer/commit/f2e190d3d1295f46c6178cebb4ead7fac1998f92))
+
 ## [5.0.1](https://github.com/headio/phalcon-service-layer/compare/v5.0.0...v5.0.1) (2026-12-22)
 
 
