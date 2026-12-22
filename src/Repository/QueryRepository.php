@@ -54,7 +54,7 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function createBuilder(array $params = null): BuilderInterface
+    public function createBuilder(?array $params = null): BuilderInterface
     {
         $builder = $this->modelsManager->createBuilder($params);
 
@@ -213,8 +213,8 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
     protected function getRelated(
         string $alias,
         ModelInterface $model,
-        CriteriaInterface $criteria = null,
-        string $method = null,
+        ?CriteriaInterface $criteria = null,
+        ?string $method = null,
     ): ResultsetInterface|ModelInterface|bool|int {
         $modelName = $model::class;
         $manager = $this->modelsManager;

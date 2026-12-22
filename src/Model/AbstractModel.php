@@ -87,7 +87,7 @@ abstract class AbstractModel extends Model implements ModelInterface
     /**
      * {@inheritDoc}
      */
-    public static function query(DiInterface $container = null): CriteriaInterface
+    public static function query(?DiInterface $container = null): CriteriaInterface
     {
         $container ??= Di::getDefault();
         $criteria = $container->get(Criteria::class) ?? new Criteria();

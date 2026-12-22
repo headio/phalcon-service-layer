@@ -34,5 +34,5 @@ interface ModelInterface extends \Phalcon\Mvc\ModelInterface
      * Return an instance of the query criteria pre-populated
      * with the model from which the method was called in.
      */
-    public static function query(DiInterface $container = null): CriteriaInterface;
+    public static function query(?DiInterface $container = null): CriteriaInterface;
 }

@@ -107,7 +107,7 @@ class Module implements ModuleDefinitionInterface
     /**
      * {@inheritDoc}
      */
-    public function registerAutoloaders(DiInterface $container = null)
+    public function registerAutoloaders(?DiInterface $container = null)
     {
     }
 
@@ -237,7 +237,7 @@ interface RepositoryInterface
     /**
      * Return an instance of the query builder.
      */
-    public function createBuilder(array $params = null): BuilderInterface;
+    public function createBuilder(?array $params = null): BuilderInterface;
 
     /**
      * Fetch a column value by query criteria from storage.
@@ -439,7 +439,7 @@ trait CacheableTrait
     public function fromCache(
         QueryInterface|array $query,
         Closure $callable,
-        DateInterval|int $lifetime = null,
+        DateInterval|int|null $lifetime = null,
     ): ResultsetInterface|ModelInterface|null {
         $key = $this->cacheManager->generateKey(
             $this->getModel(),
@@ -491,7 +491,7 @@ interface ModelInterface
      * Return an instance of the query criteria pre-populated
      * with the model.
      */
-    public static function query(DiInterface $container = null): CriteriaInterface;
+    public static function query(?DiInterface $container = null): CriteriaInterface;
 }
 ```
 

@@ -21,7 +21,7 @@ class HttpException extends RuntimeException implements ExceptionInterface, Http
         int $statusCode,
         string $message = '',
         int $code = 0,
-        Throwable $throwable = null,
+        ?Throwable $throwable = null,
         array $headers = []
     ) {
         $this->statusCode = $statusCode;

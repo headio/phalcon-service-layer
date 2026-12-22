@@ -17,7 +17,7 @@ class Module implements ModuleDefinitionInterface
     /**
      * {@inheritDoc}
      */
-    public function registerAutoloaders(DiInterface $container = null)
+    public function registerAutoloaders(?DiInterface $container = null)
     {
     }
 
