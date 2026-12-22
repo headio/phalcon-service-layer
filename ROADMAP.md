@@ -49,18 +49,21 @@ landed. So:
 
 Non-breaking, so these release as 5.x.
 
-- [ ] `ci: add a switch that pauses the release PR's auto-merge`. A repository
+- [x] `ci: add a switch that pauses the release PR's auto-merge` (#24, and
+      headio/phalcon-bootstrap#10). A repository
       variable (e.g. `RELEASE_AUTOMERGE=false`) skips the auto-merge step.
       release-please still opens and updates the release PR. Add the same
       switch to phalcon-bootstrap's workflow, to keep the two in step.
-- [ ] `feat: deprecate CriteriaInterface::getCacheParams()`, for removal in
-      6.0. This releases 5.3.0, the last 5.x feature release.
+- [x] `feat: deprecate CriteriaInterface::getCacheParams()`, for removal in
+      6.0 (#25), released as 5.3.0 on 2026-12-22, the last 5.x feature
+      release.
 - [x] Decide the open questions (2026-12-22): see "Decisions" below.
-- [ ] Set `RELEASE_AUTOMERGE=false` once 5.3.0 is out.
+- [x] Set `RELEASE_AUTOMERGE=false` once 5.3.0 is out (2026-12-22). From
+      here, the release PR collects 6.0 until it's merged by hand.
 
 ## Phase 1: PHP 8.3
 
-- [ ] `feat!: require PHP 8.3`:
+- [x] `feat!: require PHP 8.3`:
   - `composer.json`: `php: ^8.3`. The Phalcon floor stays ^5.23, the newest
     prebuilt Phalcon for PHP 8.5 on GitHub's runners.
   - CI tests 8.3 and 8.5, and the makefile's documented oldest version is
