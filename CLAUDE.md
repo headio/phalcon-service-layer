@@ -80,4 +80,4 @@ make down       # stop mysql and redis; the next run reloads the dump
 - Changes reach `main` only by PR, merged with rebase (not squash), once `checks` passes. Never push to `main`, and never run `git tag`.
 - Each merge to `main` updates the release PR (`chore(main): release x.y.z`), which merges itself once its check reports. That tags `vX.Y.Z`, publishes a GitHub release, and Packagist picks up the tag.
 - release-please owns `CHANGELOG.md` and the version in `.release-please-manifest.json`. Don't edit them by hand.
-- The old version branches (`3.x`, `3.4`, `4.x`, `4.1`, `5.x`, `5.0`) are still on GitHub until Phase 5 of [ROADMAP.md](ROADMAP.md) removes them; their tags stay. Releases from 5.0.0 on are tagged from `main`.
+- The old version branches (`3.x`, `3.4`, `4.x`, `4.1`, `5.x`, `5.0`) are gone; their tags remain. Releases from v5.0.0 on are tagged from `main`. Keep the README's "Older versions" table in step when a new major ships.

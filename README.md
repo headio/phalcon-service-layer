@@ -21,7 +21,16 @@ Naturally, you can avoid this paradigm by integrating a data mapper (Doctrine, A
 * PHP 8.2+
 * Phalcon 5.23+
 
-For PHP 8.0 and Phalcon 5, use `^3.7`.
+### Older versions
+
+Releases are tagged from `main`. The old version branches (`3.x`, `4.x`, `5.x` and their minor branches) and their `*-dev` versions are gone, but every tag remains, so require a tagged version:
+
+| Version | PHP | Phalcon |
+|---|---|---|
+| `^5.0` | 8.2+ | 5.23+ |
+| `^3.7` | 8.0 | 5 |
+| `^2.3` | 7.4 | 4.1 |
+| `^1.0` | 7.2+ | 3.4 |
 
 ## Installation
 

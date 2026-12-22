@@ -11,7 +11,8 @@ The phases are in dependency order.
 ## Where things stand (2026-12-22)
 
 - **Branches on GitHub:** `3.x`, `3.4`, `4.x`, `4.1`, `5.x` (the default) and
-  `5.0`. The last commit was on 2023-02-11, on `5.x`.
+  `5.0`. The last commit was on 2023-02-11, on `5.x`. (All retired in
+  Phase 5; `main` is the only branch.)
 - **Tags:** `v1.0` to `v3.7.0`. The tags follow the library's own semver, not
   Phalcon's version: `v3.7.0` is the Phalcon 5 release. Packagist serves
   `v3.7.0` and one `*-dev` version per branch.
@@ -153,14 +154,16 @@ One PR, one commit per item, so release-please sees the `feat!` and each
 
 ## Phase 5: Retire the old branches
 
-- [ ] Once `main` is the default and the first release from `main` is tagged,
-      delete `3.x`, `3.4`, `4.x`, `4.1`, `5.x` and `5.0` on GitHub. All tags
-      stay.
-- [ ] Update Packagist. The `5.x-dev`, `4.x-dev` and other branch versions
-      disappear, and `dev-main` replaces them.
-- [ ] Note in the README and in the first release's notes that the branches
-      are gone. Users should require a tagged version: `^3.7` for PHP 8.0 and
-      Phalcon 5, or the new major.
+- [x] Delete `3.x`, `3.4`, `4.x`, `4.1`, `5.x` and `5.0` on GitHub
+      (2026-12-22), after checking that every commit on them is in a tag or
+      `main`. `3.x`/`3.4` sit at `v1.0.5`, `4.x`/`4.1` at `v2.3.1` and `5.x`
+      in `main`; `5.0`'s one untagged commit, the merge of release 3.7.0, has
+      the same tree as `v3.7.0`. All tags stay.
+- [x] Packagist now lists `dev-main` only; the webhook dropped the branch
+      versions.
+- [x] Note the retired branches in the README ("Older versions") and in the
+      v5.0.0 release notes, with the version to require for each PHP and
+      Phalcon.
 
 ## Phase 6: Documentation
 
