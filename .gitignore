@@ -20,6 +20,8 @@ nbprojects
 
 # codeception
 /tests/_output/*
+/tests/_support/_generated/
+/tests/coverage.xml
 
 # Mac OS
 .DS_Store
