@@ -11,6 +11,7 @@ namespace Integration\Cache;
 
 use Headio\Phalcon\ServiceLayer\Cache\Store;
 use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
+use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
 use IntegrationTester;
 use Stub\Domain\Model\Membership;
 use Stub\Domain\Model\Role;
@@ -154,7 +155,7 @@ class StoreCest
 
     public function sharesGenerationsWithTheCacheManager(IntegrationTester $I): void
     {
-        $I->wantToTest('refreshing an entry when CacheInvalidateable invalidates a model it depends on');
+        $I->wantToTest('refreshing an entry when CacheInvalidateable starts a new generation for a model it depends on');
 
         $this->store->fetch(['user', 'admins'], fn () => 'before', dependsOn: [User::class]);
 
@@ -166,21 +167,23 @@ class StoreCest
         $I->assertSame('after', $this->store->fetch(['user', 'admins'], fn () => 'after', dependsOn: [User::class]));
     }
 
-    public function sharesGenerationsWithoutAStoreService(IntegrationTester $I): void
+    public function requiresAStoreServiceForCacheInvalidateable(IntegrationTester $I): void
     {
-        $I->wantToTest('CacheInvalidateable falling back to the cache manager when no cacheStore service is registered');
+        $I->wantToTest('CacheInvalidateable failing clearly when no cacheStore service is registered');
 
         $di = $I->getApplication()->getDI();
         $di->remove('cacheStore');
 
         try {
-            $this->store->fetch(['user', 'admins'], fn () => 'before', dependsOn: [User::class]);
-
             $role = Role::findFirst(5);
             $role->assign(['label' => 'Visitor']);
-            $role->update();
 
-            $I->assertSame('after', $this->store->fetch(['user', 'admins'], fn () => 'after', dependsOn: [User::class]));
+            $I->expectThrowable(
+                new RuntimeException(
+                    'The CacheInvalidateable behavior needs a "cacheStore" service (Cache\\Store) in the DI container.'
+                ),
+                fn () => $role->update(),
+            );
         } finally {
             (new CacheStoreProvider())->register($di);
         }
