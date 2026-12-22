@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.0.0](https://github.com/headio/phalcon-service-layer/compare/v7.0.0...v8.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* Touchable no longer saves the related record, so its validation and behaviors (CacheInvalidateable, Timestampable, ...) don't run on a touch; handle `afterTouch` to react to one.
+
+### Features
+
+* touch related records without saving them ([4a3191b](https://github.com/headio/phalcon-service-layer/commit/4a3191bd3377999b757847ade39ece7d309f4f7a))
+
 ## [7.0.0](https://github.com/headio/phalcon-service-layer/compare/v6.0.0...v7.0.0) (2026-12-22)
 
 
