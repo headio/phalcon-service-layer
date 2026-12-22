@@ -194,4 +194,36 @@ class ManagerCest
         $I->assertNotEquals($key, $service->generateKey('User', $params));
     }
 
+    public function canCacheFalsyValues(IntegrationTester $I)
+    {
+        $I->wantToTest('caching values that are falsy, which must read back unchanged');
+
+        $service = $I->getService('cacheManager');
+        $values = [
+            'zero' => 0,
+            'false' => false,
+            'null' => null,
+            'empty array' => [],
+            'empty string' => '',
+        ];
+
+        foreach ($values as $label => $value) {
+            $key = $service->generateKey(Model::class, ['falsy' => $label]);
+            $calls = 0;
+            $callback = function () use (&$calls, $value) {
+                $calls++;
+
+                return $value;
+            };
+
+            $first = $service->fromCache($key, $callback, 60);
+            $second = $service->fromCache($key, $callback, 60);
+
+            $I->assertSame($value, $first, "{$label}: first read");
+            $I->assertSame($value, $second, "{$label}: cached read");
+            $I->assertSame(1, $calls, "{$label}: the callback runs once");
+
+            $service->getCache()->delete($key);
+        }
+    }
 }
