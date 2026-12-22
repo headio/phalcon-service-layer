@@ -108,23 +108,24 @@ One PR, one commit per item, so release-please sees the `feat!` and each
 
 `ci: replace Travis with GitHub Actions`
 
-- [ ] `.github/workflows/ci.yml`: start from phalcon-bootstrap's workflow and
-      keep its cost rules:
-  - run on PRs and `workflow_dispatch` only
+- [x] `.github/workflows/ci.yml`: phalcon-bootstrap's workflow with its cost
+      rules:
+  - runs on PRs and `workflow_dispatch` only
   - one job named `checks`, no matrix
   - PHP 8.2 runs style, Psalm and tests; PHP 8.5 then runs the tests again
-  - Phalcon comes prebuilt from `setup-php` (`phalcon5`), plus the `redis`
-    and `pdo_mysql` extensions
+  - Phalcon comes prebuilt from `setup-php` (`phalcon5`), plus `redis` and
+    `pdo_mysql`
   - docs-only and release-please PRs skip the PHP steps, using step-level
     `if:` conditions, but still report `checks`
-- [ ] Add what this library needs on top: `services:` containers for `mysql`
-      and `redis` on the same job (no extra billed job), a step that loads
-      `dump.sql`, and a step that writes `.env` from `.env.dist` with the
-      hosts set to `127.0.0.1`.
-- [ ] Delete `.travis.yml`, `.ci/` and `tests/.coveralls.yml`.
-- [ ] Replace the Travis and Coveralls badges with the Actions badge.
-- [ ] Turn on the required `checks` status in the protection for `main`
-      (Phase 0).
+- [x] What this library needs on top: `mysql` 8.4 and `redis` 7 service
+      containers on the same job (no extra billed job), a step that loads
+      `dump.sql`, and a step that writes `.env` from `.env.dist` with the hosts
+      set to `127.0.0.1`.
+- [x] Delete `.travis.yml`, `.ci/` and `tests/.coveralls.yml`.
+- [x] Replace the Travis and Coveralls badges with the CI and Packagist
+      badges.
+- [ ] Require the `checks` status in the protection for `main`, once it has
+      reported on this PR.
 
 ## Phase 4: Automate releases with release-please
 
