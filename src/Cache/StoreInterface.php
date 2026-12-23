@@ -52,6 +52,28 @@ interface StoreInterface
     ): mixed;
 
     /**
+     * Fetch several entries at once, like Rails' fetch_multi: return each
+     * key's cached value, calling $callback with the parts of each key that
+     * isn't cached (or no longer fresh) and caching what it returns.
+     *
+     * The entries are read with one getMultiple() call, which Phalcon's
+     * Redis adapter sends as one MGET, and the missing ones written with
+     * one setMultiple() call. $ttl and $dependsOn apply to every entry;
+     * each entry's version also covers the records in its own key.
+     *
+     * @param list<string|int|CacheableInterface|array<string|int|CacheableInterface>> $keys
+     * @param Closure(array<string|int|CacheableInterface>): mixed $callback
+     * @param list<class-string> $dependsOn model classes whose changes invalidate the entries
+     * @return array<string, mixed> each value by its key, e.g. "user.5.roles", in the order of $keys
+     */
+    public function fetchMulti(
+        array $keys,
+        Closure $callback,
+        DateInterval|int|null $ttl = null,
+        array $dependsOn = [],
+    ): array;
+
+    /**
      * Remove the entry for the key.
      *
      * @param string|int|CacheableInterface|array<string|int|CacheableInterface> $key
