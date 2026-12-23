@@ -5,6 +5,7 @@
 
 ### Features
 
+* add Touchable's save option, to save related records through the ORM as before 8.0 ([80a2081](https://github.com/headio/phalcon-service-layer/commit/80a208198ea76d3ab025321703139baed89ba005), [b973eb0](https://github.com/headio/phalcon-service-layer/commit/b973eb0eb2e3546fa0e2f24313ab03cc35a06a6e))
 * protect Store::fetch() from stampedes ([25bc135](https://github.com/headio/phalcon-service-layer/commit/25bc1350e063f94a0f54425936277be861daaf34))
 
 ## [8.0.0](https://github.com/headio/phalcon-service-layer/compare/v7.0.0...v8.0.0) (2026-12-22)

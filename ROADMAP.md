@@ -161,9 +161,12 @@ Kept for when a second project needs the store:
 
 ## To do
 
-- [ ] After 8.1.0 is released: `chore: stop pinning the release version`,
-      removing `release-as: 8.1.0` from release-please-config.json, and
-      remove `RELEASE_AUTOMERGE` (the pause) for good.
+- [x] After 8.1.0 is released (2026-12-23): `chore: stop pinning the
+      release version`, removing `release-as: 8.1.0` from
+      release-please-config.json, and remove `RELEASE_AUTOMERGE` (the pause)
+      for good. The commit overrides in #33, #35 and #39 had no effect on
+      the notes (they were rebase-merged), so the `save` option was added
+      to the v8.1.0 release notes and CHANGELOG.md by hand.
 - [ ] `feat: fetch several entries at once` (`fetchMulti`), in one round trip
       where the adapter allows it.
 - [ ] Collection keys, option C of the cache key discussion: entries
