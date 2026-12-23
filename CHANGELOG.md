@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.2.0](https://github.com/headio/phalcon-service-layer/compare/v8.1.1...v8.2.0) (2026-12-23)
+
+
+### Features
+
+* add a force option to Store::fetch() ([35b25e4](https://github.com/headio/phalcon-service-layer/commit/35b25e45f5ededc66ddd819432ac88b54a07860f))
+
 ## [8.1.1](https://github.com/headio/phalcon-service-layer/compare/v8.1.0...v8.1.1) (2026-12-23)
 
 
