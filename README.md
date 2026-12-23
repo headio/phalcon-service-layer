@@ -487,6 +487,19 @@ A new record starts at revision 1, and every save adds 1, including several with
 
 Without a `revision` column, CacheKeyTrait falls back to the `modified` time that **TimestampableTrait** keeps. It counts whole seconds, so a second change within the same second keeps the version, and the entry stays stale until the next change or its TTL.
 
+#### Which tables need a column
+
+None, unless a record is part of a key. What versions an entry depends on how it's keyed:
+
+| What you cache | What versions it | Column needed |
+|---|---|---|
+| A named query, e.g. `['user', 'admins']` with `dependsOn: [User::class]` | the generation of each model in `dependsOn`, kept in the cache and moved on by **CacheInvalidateable** | none |
+| Data keyed on a record, e.g. `[$user, 'roles']`, that must refresh on every save | the record's `revision` | `revision` (**Revisionable**) |
+| The same, where refreshing within a second is enough | the record's `modified` time | `modified` (**TimestampableTrait**) |
+| The same, with neither column | nothing: only the TTL expires the entry | none |
+
+Only a model used as part of a key implements **CacheableInterface**. A model generation moves on when its **CacheInvalidateable** runs, after the save but before the transaction commits: a reader in between can cache data the transaction is replacing, under the new generation, and that entry stays until the next change or its TTL. Versions taken from `revision` don't have that gap, as they come from the row the data is read with.
+
 #### Touching related records
 
 To refresh what's cached for a record when one of its children changes, add the **Touchable** behavior to the child, naming the relations to touch, like Rails' `belongs_to :user, touch: true`:

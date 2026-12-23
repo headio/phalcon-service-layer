@@ -175,6 +175,11 @@ Kept for when a second project needs the store:
 - [ ] `test: cover the Revisionable read-back after a failed save` (the
       `notSaved` path).
 - [ ] The package split (Phase 4), when a second project needs the store.
+- [ ] Model generations move on before the transaction commits
+      (CacheInvalidateable runs after the save), so a concurrent reader can
+      cache the replaced data under the new generation. Consider moving
+      them on after the commit too, e.g. through the transaction manager.
+      Versions from `revision` don't have this gap.
 
 ## Beyond 7.0
 
