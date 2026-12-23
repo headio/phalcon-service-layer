@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <psalm
-    errorLevel="5"
+    errorLevel="2"
     phpVersion="8.3"
     findUnusedCode="false"
     name="Headio phalcon service layer"
@@ -34,10 +34,6 @@
         <!-- a library's classes are extended by its users, not in this repo:
              final would be a breaking change -->
         <ClassMustBeFinal errorLevel="suppress" />
-        <!-- multiple Phalcon method signature interface mismatches -->
-        <MethodSignatureMismatch errorLevel="info" />
-        <!-- multiple Phalcon missing interface methods -->
-        <UndefinedInterfaceMethod errorLevel="suppress" />
         <!-- Phalcon's stubs declare Model as `@template T of static`, a bound
              no extending class can satisfy -->
         <InvalidTemplateParam>
@@ -45,10 +41,5 @@
                 <file name="src/Model/AbstractModel.php"/>
             </errorLevel>
         </InvalidTemplateParam>
-        <PropertyNotSetInConstructor>
-            <errorLevel type="suppress">
-                <directory name="src"/>
-            </errorLevel>
-        </PropertyNotSetInConstructor>
     </issueHandlers>
 </psalm>

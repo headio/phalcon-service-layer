@@ -73,7 +73,8 @@ make down       # stop mysql and redis; the next run reloads the dump
 - Interfaces sit next to their implementations (`FooInterface` + `Foo`). Docblocks use `{@inheritDoc}`.
 - PHP 8.3 features at most (typed class constants, `json_validate()` and readonly classes are fine; no 8.4+ syntax such as property hooks or asymmetric visibility). Methods that override or implement carry `#[\Override]`, which PHP checks: a method marked so that overrides nothing is a compile error.
 - Nullable parameters say so: `?Type $x = null` or `A|B|null $x = null`, never `Type $x = null`.
-- Psalm checks `src/` (`psalm.xml`); php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP83Migration`.
+- Psalm checks `src/` at level 2 (`psalm.xml`), like phalcon-bootstrap. Only two issues are suppressed: `ClassMustBeFinal` (a library's classes are extended) and `InvalidTemplateParam` for `AbstractModel` (Phalcon's stubs declare `Model` as `@template T of static`). Fix new findings rather than suppressing them: narrow Phalcon interfaces with `instanceof` or `method_exists()` (Psalm understands both), or `assert()` where a caller already guarantees the type. Naming `Phalcon\Mvc\Model` in a signature brings back the template defect, so take `ModelInterface` and narrow inside. A new suppression needs a comment saying why, scoped to the file.
+- php-cs-fixer checks `src/` and `tests/` with PSR-12 and `@PHP83Migration`.
 - A bug fix comes with a test that fails without it.
 - Keep queries in repositories and business logic in services. Controllers only talk to services.
 - Throw the library's own exceptions (`src/Exception/`, all implementing `ExceptionInterface`), not bare `\Exception` or `\RuntimeException`.
