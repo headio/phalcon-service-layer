@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Integration\Model\Behavior;
 
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Publishable;
+use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
 use Stub\Domain\Model\User;
+use Stub\Domain\Model\Tag;
 use Phalcon\Mvc\Model\BehaviorInterface;
 use IntegrationTester;
 use DateTimeImmutable;
@@ -144,5 +146,15 @@ class PublishableCest
 
         expect(is_null($this->model->getPublishFrom()))->toBeTrue();
         expect(is_null($this->model->getPublishTo()))->toBeTrue();
+    }
+
+    public function behaviorRejectsAModelWithoutItsTrait(IntegrationTester $I)
+    {
+        $I->wantToTest('the behavior naming the missing trait for a model without PublishableTrait');
+
+        $I->expectThrowable(
+            new RuntimeException('The Publishable behavior needs PublishableTrait in Stub\\Domain\\Model\\Tag.'),
+            fn () => (new Publishable())->notify('beforeSave', new Tag()),
+        );
     }
 }

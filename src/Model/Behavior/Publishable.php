@@ -9,10 +9,14 @@ declare(strict_types=1);
 
 namespace Headio\Phalcon\ServiceLayer\Model\Behavior;
 
+use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
 use Phalcon\Mvc\Model\BehaviorInterface;
 use DateTimeImmutable;
+
+use function method_exists;
+use function sprintf;
 
 class Publishable extends Behavior implements BehaviorInterface
 {
@@ -22,22 +26,38 @@ class Publishable extends Behavior implements BehaviorInterface
     #[\Override]
     public function notify(string $type, ModelInterface $model): void
     {
+        if ($type !== 'beforeSave') {
+            return;
+        }
+
+        if (
+            !method_exists($model, 'getPublished')
+            || !method_exists($model, 'getPublishFrom')
+            || !method_exists($model, 'getPublishTo')
+            || !method_exists($model, 'setPublishFrom')
+            || !method_exists($model, 'setPublishTo')
+        ) {
+            throw new RuntimeException(
+                sprintf('The Publishable behavior needs PublishableTrait in %s.', $model::class)
+            );
+        }
+
         $dt = new DateTimeImmutable('now');
         $expiry = $this->getOptions()['expiry'] ?? '+10 years';
 
-        if ($type === 'beforeSave') {
-            if ($model->getPublished()) {
-                if (!$model->getPublishFrom() instanceof DateTimeImmutable) {
-                    $model->setPublishFrom($dt);
-                }
+        if (!$model->getPublished()) {
+            $model->setPublishFrom(null);
+            $model->setPublishTo(null);
 
-                if (!$model->getPublishTo() instanceof DateTimeImmutable) {
-                    $model->setPublishTo($dt->modify($expiry));
-                }
-            } else {
-                $model->setPublishFrom(null);
-                $model->setPublishTo(null);
-            }
+            return;
+        }
+
+        if (!$model->getPublishFrom() instanceof DateTimeImmutable) {
+            $model->setPublishFrom($dt);
+        }
+
+        if (!$model->getPublishTo() instanceof DateTimeImmutable) {
+            $model->setPublishTo($dt->modify($expiry));
         }
     }
 }
