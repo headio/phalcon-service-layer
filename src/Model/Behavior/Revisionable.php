@@ -47,7 +47,11 @@ class Revisionable extends Behavior implements BehaviorInterface
 
                 break;
             case 'beforeUpdate':
-                $model->writeAttribute(self::COLUMN, new RawValue(self::COLUMN . ' + 1'));
+                $current = $model->readAttribute(self::COLUMN);
+                // after a failed update, the attribute still holds the
+                // expression, and the revision it replaced
+                $previous = $current instanceof RevisionIncrement ? $current->previous : (int) $current;
+                $model->writeAttribute(self::COLUMN, new RevisionIncrement(self::COLUMN, $previous));
 
                 break;
             case 'afterUpdate':

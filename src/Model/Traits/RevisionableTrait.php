@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Headio\Phalcon\ServiceLayer\Model\Traits;
 
+use Headio\Phalcon\ServiceLayer\Model\Behavior\RevisionIncrement;
+
 /**
  * The `revision` column that the Revisionable behavior counts up on every
  * save. The table needs it, e.g.:
@@ -33,6 +35,12 @@ trait RevisionableTrait
      */
     public function getRevision(): int
     {
+        // an update that failed in the database leaves Revisionable's
+        // expression in place, with the unchanged revision it replaced
+        if ($this->revision instanceof RevisionIncrement) {
+            return $this->revision->previous;
+        }
+
         return (int) $this->revision;
     }
 }

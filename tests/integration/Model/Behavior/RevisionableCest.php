@@ -11,6 +11,9 @@ namespace Integration\Model\Behavior;
 
 use IntegrationTester;
 use Phalcon\Db\RawValue;
+use Phalcon\Mvc\Model\ValidationFailed;
+use PDOException;
+use Stub\Domain\Model\RevisionedRole;
 use Stub\Domain\Model\Role;
 
 class RevisionableCest
@@ -70,5 +73,43 @@ class RevisionableCest
 
         $I->assertNotInstanceOf(RawValue::class, $role->readAttribute('revision'));
         $I->assertSame(1, $role->readAttribute('revision'));
+    }
+
+    public function keepsTheRevisionWhenTheUpdateFailsInTheDatabase(IntegrationTester $I): void
+    {
+        $I->wantToTest('the revision and cache version staying usable when the UPDATE fails in the database');
+
+        // NULL in a NOT NULL column: the database rejects it, past validation
+        $role = RevisionedRole::findFirst(5);
+        $role->label = null;
+
+        $I->expectThrowable(PDOException::class, fn () => $role->update());
+        $I->assertSame(0, $role->getRevision());
+        $I->assertSame('r0', $role->getCacheVersion());
+
+        // the next update that succeeds counts from the stored revision
+        $role->label = 'Guest';
+        $role->update();
+
+        $I->assertSame(1, $role->getRevision());
+        $I->assertSame(1, Role::findFirst(5)->getRevision());
+    }
+
+    public function readsTheRevisionBackWhenTheUpdateIsCancelled(IntegrationTester $I): void
+    {
+        $I->wantToTest('the revision read back when an update is cancelled after Revisionable acted');
+
+        $role = RevisionedRole::findFirst(5);
+        $role->cancelUpdate = true;
+
+        // a cancelled save returns false, or throws once a model has turned
+        // on exceptionOnFailedSave, a global ORM setting (the User stub does)
+        try {
+            $I->assertFalse($role->update());
+        } catch (ValidationFailed) {
+        }
+
+        $I->assertNotInstanceOf(RawValue::class, $role->readAttribute('revision'));
+        $I->assertSame(0, $role->readAttribute('revision'));
     }
 }
