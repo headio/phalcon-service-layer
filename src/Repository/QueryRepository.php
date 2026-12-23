@@ -159,7 +159,10 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
         }
 
         if ($unqualified) {
-            return substr($fqcn, strrpos($fqcn, '\\') + 1);
+            $separator = strrpos($fqcn, '\\');
+
+            // a class without a namespace is already unqualified
+            return $separator === false ? $fqcn : substr($fqcn, $separator + 1);
         }
 
         return $fqcn;
