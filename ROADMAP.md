@@ -1,6 +1,6 @@
-# Roadmap: 7.0
+# Roadmap: 6.0 to 8.x
 
-## Status: complete (2026-12-22)
+## Status: complete (2026-12-23)
 
 - **6.0.0**: the PHP 8.3 floor (Phase 1).
 - **7.0.0**: query caching and `getCacheParams()` removed, CacheInvalidateable
@@ -12,9 +12,24 @@
   for a 7.1.0 instead, so 8.0.0 stands and UPGRADE-8.0.md covers it.
 - **8.1.0** (#35, #36, and the fix keeping 8.0's default): `'save' => true`
   as the option for the ORM save of before 8.0, and stampede protection.
+- **8.1.1** (#41): Revisionable keeping the revision usable after an UPDATE
+  fails in the database, found by the test for the failed-save path.
+- **8.2.0** (#44): `force` on fetch(), like Rails' `force: true`.
+- **8.3.0** (#47): fetchMulti(), one MGET on Redis.
+- **8.4.0** (#48, #49): collection versions (`collectionVersion()` and
+  fetch()'s `version`), and model generations moved on again when the
+  transaction commits.
+- **8.4.1** (#52, #53): getModel(true) for a model without a namespace, and
+  clear errors for a model or resultset a behavior or the paginator can't
+  use, both found by tightening Psalm to level 2 (#53).
 
-What's left is the to-do list at the end. This file stays as a record of
-how 6.0 and 7.0 were made.
+Alongside: CONTRIBUTING.md and a pull request template in both headio
+repos (#46, headio/phalcon-bootstrap#12), and a README table of which
+tables need a column for the cache store (#42).
+
+Two items remain open: the package split (Phase 4, deferred by decision 4)
+and PHP 8.6 ("Beyond 8.x"). This file stays as a record of how 6.0 to 8.x
+were made.
 
 This roadmap was written for 6.0. **6.0.0 was released on 2026-12-22 with
 only Phase 1, the PHP 8.3 floor:** its release PR was merged by hand while
@@ -185,7 +200,7 @@ Kept for when a second project needs the store:
       generation. CacheInvalidateable now moves them on again on the
       connection's `db:commitTransaction` (TouchOnCommit).
 
-## Beyond 7.0
+## Beyond 8.x
 
 - **PHP 8.6.** Install the extensions without `pecl`: PHP's PIE installer,
   or building from source. Then find out whether Phalcon builds on 8.6, and
