@@ -434,6 +434,21 @@ The store also has:
 - `delete($parts)`: remove an entry;
 - `touch(Role::class, ...)`: start a new generation for models (see below).
 
+#### Fetching several entries
+
+`fetchMulti()` fetches several entries at once, like Rails' `fetch_multi`. The callback runs once for each key that isn't cached, with that key's parts, and the values come back keyed by their keys, in order:
+
+```php
+$rolesByUser = $this->cacheStore->fetchMulti(
+    array_map(fn (UserModel $user) => [$user, 'roles'], $users),
+    fn (array $parts) => $this->repository->getRoles($parts[0]),
+    ttl: 600,
+);
+// ['user.4.roles' => ..., 'user.5.roles' => ...]
+```
+
+The entries are read in one go: Phalcon's Redis adapter sends a single `MGET`. The missing ones are written together, though the Redis adapter still sends one command for each. `ttl` and `dependsOn` apply to every entry, and each entry's version also covers the records in its own key, so a change to one user refreshes only that user's entry.
+
 #### When an entry refreshes
 
 Each entry is stored with a version. Reading it under a different version is a miss: the callback runs, and its value replaces the old one under the same key, so stale entries don't pile up. The version combines:

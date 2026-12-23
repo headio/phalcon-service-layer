@@ -29,6 +29,10 @@ class StoreCest
         'role.labels',
         'user.admins',
         'probe',
+        'probe.a',
+        'probe.b',
+        'probe.c',
+        'user.4.roles',
         'probe.falsy.zero',
         'probe.falsy.false',
         'probe.falsy.null',
@@ -348,6 +352,92 @@ class StoreCest
         $user->update();
 
         $I->assertSame('newer', $this->store->fetch([$user, 'roles'], fn () => 'newer'));
+    }
+
+    public function fetchesSeveralEntriesAtOnce(IntegrationTester $I): void
+    {
+        $I->wantToTest('fetching several entries at once, calling the callback for the missing ones only');
+
+        $this->store->fetch(['probe', 'b'], fn () => 'cached b');
+        $asked = [];
+
+        $values = $this->store->fetchMulti(
+            [['probe', 'a'], ['probe', 'b'], ['probe', 'c']],
+            function (array $parts) use (&$asked) {
+                $asked[] = $parts[1];
+
+                return "fresh {$parts[1]}";
+            },
+        );
+
+        $I->assertSame(
+            ['probe.a' => 'fresh a', 'probe.b' => 'cached b', 'probe.c' => 'fresh c'],
+            $values,
+        );
+        $I->assertSame(['a', 'c'], $asked);
+
+        // the missing entries are cached now
+        $I->assertSame(
+            ['probe.a' => 'fresh a', 'probe.b' => 'cached b', 'probe.c' => 'fresh c'],
+            $this->store->fetchMulti(
+                [['probe', 'a'], ['probe', 'b'], ['probe', 'c']],
+                fn () => $I->fail('Not cached.'),
+            ),
+        );
+    }
+
+    public function refreshesOnlyTheEntriesWhoseRecordChanged(IntegrationTester $I): void
+    {
+        $I->wantToTest('fetchMulti refreshing only the entries whose record changed, and all on a dependency');
+
+        $users = [User::findFirst(4), User::findFirst(5)];
+        $keys = array_map(fn (User $user) => [$user, 'roles'], $users);
+        $this->store->fetchMulti($keys, fn (array $parts) => 'old', dependsOn: [Role::class]);
+
+        $users[1]->update();
+        $asked = [];
+        $load = function (array $parts) use (&$asked) {
+            $asked[] = $parts[0]->getCacheKey();
+
+            return 'new';
+        };
+
+        $this->store->fetchMulti($keys, $load, dependsOn: [Role::class]);
+        $I->assertSame(['user.5'], $asked);
+
+        // a new Role generation refreshes every entry that depends on it
+        $this->store->touch(Role::class);
+        $asked = [];
+        $this->store->fetchMulti($keys, $load, dependsOn: [Role::class]);
+        $I->assertSame(['user.4', 'user.5'], $asked);
+    }
+
+    public function cachesFalsyValuesWithFetchMulti(IntegrationTester $I): void
+    {
+        $I->wantToTest('fetchMulti caching falsy values, which read back unchanged');
+
+        $values = ['probe.a' => 0, 'probe.b' => null, 'probe.c' => []];
+        $this->store->fetchMulti(['probe.a', 'probe.b', 'probe.c'], fn (array $parts) => $values[$parts[0]]);
+
+        $I->assertSame(
+            $values,
+            $this->store->fetchMulti(['probe.a', 'probe.b', 'probe.c'], fn () => $I->fail('Not cached.')),
+        );
+    }
+
+    public function readsSeveralEntriesInOneRoundTrip(IntegrationTester $I): void
+    {
+        $I->wantToTest('fetchMulti reading every entry with one MGET on Redis');
+
+        $this->store->fetchMulti(['probe.a', 'probe.b', 'probe.c'], fn () => 'value');
+        $redis = $I->getService('modelsCache')->getAdapter()->getAdapter();
+        $redis->rawCommand('CONFIG', 'RESETSTAT');
+
+        $this->store->fetchMulti(['probe.a', 'probe.b', 'probe.c'], fn () => $I->fail('Not cached.'));
+
+        $stats = $redis->info('commandstats');
+        $I->assertStringStartsWith('calls=1,', $stats['cmdstat_mget'] ?? '');
+        $I->assertArrayNotHasKey('cmdstat_get', $stats);
     }
 
     public function deletesAnEntry(IntegrationTester $I): void

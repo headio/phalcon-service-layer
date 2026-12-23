@@ -16,6 +16,7 @@ use DateInterval;
 use DateTimeImmutable;
 
 use function array_key_exists;
+use function array_keys;
 use function implode;
 use function is_array;
 use function max;
@@ -94,6 +95,66 @@ class Store implements StoreInterface
         $this->write($name, $version, $data, $seconds, $race);
 
         return $data;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    #[\Override]
+    public function fetchMulti(
+        array $keys,
+        Closure $callback,
+        DateInterval|int|null $ttl = null,
+        array $dependsOn = [],
+    ): array {
+        $seconds = $this->seconds($ttl ?? $this->ttl);
+        // shared by every key, so read once
+        $dependencies = $this->dependencyVersions($dependsOn);
+        $wanted = [];
+
+        foreach ($keys as $key) {
+            $parts = is_array($key) ? $key : [$key];
+            $version = implode(';', [...$this->recordVersions($parts), ...$dependencies]);
+            $wanted[$this->key($parts)] = [$parts, $version];
+        }
+
+        $entries = [];
+
+        foreach ($this->cache->getMultiple(array_keys($wanted)) as $name => $entry) {
+            $entries[$name] = $entry;
+        }
+
+        $values = [];
+        $missed = [];
+
+        foreach ($wanted as $name => [$parts, $version]) {
+            $entry = $entries[$name] ?? null;
+
+            if (
+                is_array($entry)
+                && array_key_exists('version', $entry)
+                && array_key_exists('data', $entry)
+                && $entry['version'] === $version
+                && (($entry['expires'] ?? null) === null || $this->now() < $entry['expires'])
+            ) {
+                $values[$name] = $entry['data'];
+
+                continue;
+            }
+
+            $values[$name] = $callback($parts);
+            $missed[$name] = [
+                'version' => $version,
+                'data' => $values[$name],
+                'expires' => $seconds === null ? null : $this->now() + $seconds,
+            ];
+        }
+
+        if ($missed !== []) {
+            $this->cache->setMultiple($missed, $seconds);
+        }
+
+        return $values;
     }
 
     /**
@@ -223,6 +284,17 @@ class Store implements StoreInterface
      */
     private function version(array $parts, array $dependsOn): string
     {
+        return implode(';', [...$this->recordVersions($parts), ...$this->dependencyVersions($dependsOn)]);
+    }
+
+    /**
+     * Return the version of each record among the key's parts.
+     *
+     * @param array<string|int|CacheableInterface> $parts
+     * @return list<string>
+     */
+    private function recordVersions(array $parts): array
+    {
         $versions = [];
 
         foreach ($parts as $part) {
@@ -231,10 +303,23 @@ class Store implements StoreInterface
             }
         }
 
+        return $versions;
+    }
+
+    /**
+     * Return the generation of each model an entry depends on.
+     *
+     * @param list<class-string> $dependsOn
+     * @return list<string>
+     */
+    private function dependencyVersions(array $dependsOn): array
+    {
+        $versions = [];
+
         foreach ($dependsOn as $model) {
             $versions[] = $this->generationKey($model) . '=' . $this->generation($model);
         }
 
-        return implode(';', $versions);
+        return $versions;
     }
 }
