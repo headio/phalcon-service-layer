@@ -58,19 +58,16 @@ trait PublishableTrait
      */
     public function isPublished(): bool
     {
-        if (!$this->getPublished()) {
+        $from = $this->getPublishFrom();
+        $to = $this->getPublishTo();
+
+        if (!$this->getPublished() || $from === null || $to === null) {
             return false;
         }
-        if ($this->getPublishFrom() instanceof DateTimeImmutable &&
-            $this->getPublishTo() instanceof DateTimeImmutable) {
-            $now = (new DateTimeImmutable('now'))->getTimestamp();
-            if ($now >= $this->getPublishFrom()->getTimestamp() &&
-                $now < $this->getPublishTo()->getTimestamp()) {
-                return true;
-            }
-        }
 
-        return false;
+        $now = (new DateTimeImmutable('now'))->getTimestamp();
+
+        return $now >= $from->getTimestamp() && $now < $to->getTimestamp();
     }
 
     public function setPublished(bool $input): void
@@ -80,29 +77,28 @@ trait PublishableTrait
 
     public function setPublishFrom(DateTimeImmutable|string|null $input): void
     {
-        if ($input instanceof DateTimeImmutable) {
-            $this->publish_from = $input->getTimestamp();
-        } elseif (!empty($input)) {
-            $instance = new DateTimeImmutable($input);
-            if ($instance instanceof DateTimeImmutable) {
-                $this->publish_from = $instance->getTimestamp();
-            }
-        } else {
-            $this->publish_from = null;
-        }
+        $this->publish_from = self::toTimestamp($input);
     }
 
     public function setPublishTo(DateTimeImmutable|string|null $input): void
     {
+        $this->publish_to = self::toTimestamp($input);
+    }
+
+    /**
+     * A date time, or a string DateTimeImmutable understands, as a
+     * timestamp; null for an empty value. An invalid string throws.
+     */
+    private static function toTimestamp(DateTimeImmutable|string|null $input): ?int
+    {
         if ($input instanceof DateTimeImmutable) {
-            $this->publish_to = $input->getTimestamp();
-        } elseif (!empty($input)) {
-            $instance = new DateTimeImmutable($input);
-            if ($instance instanceof DateTimeImmutable) {
-                $this->publish_to = $instance->getTimestamp();
-            }
-        } else {
-            $this->publish_to = null;
+            return $input->getTimestamp();
         }
+
+        if (empty($input)) {
+            return null;
+        }
+
+        return (new DateTimeImmutable($input))->getTimestamp();
     }
 }
