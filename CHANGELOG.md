@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.3.0](https://github.com/headio/phalcon-service-layer/compare/v8.2.0...v8.3.0) (2026-12-23)
+
+
+### Features
+
+* fetch several cache entries at once ([4a947dc](https://github.com/headio/phalcon-service-layer/commit/4a947dc7dafa4624ac3d310a622c539de7fcbfd4))
+
 ## [8.2.0](https://github.com/headio/phalcon-service-layer/compare/v8.1.1...v8.2.0) (2026-12-23)
 
 
