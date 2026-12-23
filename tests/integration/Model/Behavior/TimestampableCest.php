@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Integration\Model\Behavior;
 
 use Headio\Phalcon\ServiceLayer\Model\Behavior\Timestampable;
+use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
 use Stub\Domain\Model\User;
+use Stub\Domain\Model\Tag;
 use Phalcon\Mvc\Model\BehaviorInterface;
 use IntegrationTester;
 
@@ -89,5 +91,15 @@ class TimestampableCest
         $this->behavior->notify('beforeValidationOnUpdate', $this->model);
 
         expect($this->model->getModified())->toBeInstanceOf('DateTimeImmutable');
+    }
+
+    public function behaviorRejectsAModelWithoutItsTrait(IntegrationTester $I)
+    {
+        $I->wantToTest('the behavior naming the missing trait for a model without TimestampableTrait');
+
+        $I->expectThrowable(
+            new RuntimeException('The Timestampable behavior needs TimestampableTrait in Stub\\Domain\\Model\\Tag.'),
+            fn () => (new Timestampable())->notify('beforeValidationOnCreate', new Tag()),
+        );
     }
 }

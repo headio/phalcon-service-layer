@@ -11,7 +11,11 @@ namespace Headio\Phalcon\ServiceLayer\Paginator\Adapter;
 
 use Headio\Phalcon\ServiceLayer\Paginator\Cursor\QueryableInterface;
 use Phalcon\Di\Injectable;
+use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
+use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
+use Phalcon\Mvc\Model\Resultset;
 use Phalcon\Mvc\Model\ResultsetInterface;
+use Phalcon\Mvc\View;
 use Phalcon\Mvc\Router\RouteInterface;
 use JsonSerializable;
 
@@ -20,6 +24,7 @@ use function array_slice;
 use function implode;
 use function is_null;
 use function json_encode;
+use function sprintf;
 
 /**
  * @property \Phalcon\Mvc\RouterInterface $router
@@ -34,11 +39,24 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
 
     private RouteInterface $route;
 
+    private Resultset $resultset;
+
+    /**
+     * @throws InvalidArgumentException when the resultset isn't Phalcon's,
+     *     which this paginator counts and indexes
+     */
     public function __construct(
-        private ResultsetInterface $resultset,
+        ResultsetInterface $resultset,
         private int $itemsPerPage,
         private QueryableInterface $query
     ) {
+        if (!$resultset instanceof Resultset) {
+            throw new InvalidArgumentException(
+                sprintf('The cursor paginator needs a %s, %s given.', Resultset::class, $resultset::class)
+            );
+        }
+
+        $this->resultset = $resultset;
         $this->itemsPerPage = abs($itemsPerPage);
         $this->count = $resultset->count();
         $this->pageable = $this->count > $this->itemsPerPage;
@@ -65,7 +83,15 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
     #[\Override]
     public function renderLinks(?string $partial = null): string
     {
-        return $this->view->getPartial(
+        $view = $this->view;
+
+        if (!$view instanceof View) {
+            throw new RuntimeException(
+                sprintf('Rendering the cursor links needs a %s view, which renders partials.', View::class)
+            );
+        }
+
+        return $view->getPartial(
             is_null($partial) ? 'partials/cursorPaginatorControls' : $partial,
             [
                 'isFirst' => $this->isFirst(),
@@ -152,7 +178,10 @@ class Cursor extends Injectable implements CursorInterface, JsonSerializable
                 return $this->query->getCursor();
             }
 
-            return $this->resultset->offsetGet($this->itemsPerPage - 1)->id;
+            // the last record of the page
+            $this->resultset->seek($this->itemsPerPage - 1);
+
+            return $this->resultset->current()->id;
         }
 
         return $this->isRewound() ? $this->resultset->getFirst()->id : null;

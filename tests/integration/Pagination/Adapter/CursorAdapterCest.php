@@ -10,10 +10,13 @@ declare(strict_types=1);
 namespace Integration\Pagination\Adapter;
 
 use Headio\Phalcon\ServiceLayer\Paginator\Adapter\CursorInterface;
+use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
 use Headio\Phalcon\ServiceLayer\Paginator\Adapter\Cursor as Paginator;
 use Headio\Phalcon\ServiceLayer\Paginator\Cursor\Query as Cursor;
 use Stub\Domain\Repository\Tag as Repository;
 use IntegrationTester;
+use Mockery;
+use Phalcon\Mvc\Model\ResultsetInterface;
 
 class CursorAdapterCest
 {
@@ -281,5 +284,17 @@ class CursorAdapterCest
         $I->assertEquals(26, ($paginator->getPrevCursor()));
 
         $I->assertEquals('/tags/prev/26', ($paginator->getPrevUrl()));
+    }
+
+    public function rejectsAResultsetThatIsNotPhalcons(IntegrationTester $I)
+    {
+        $I->wantToTest('the paginator refusing a resultset it can\'t count or index');
+
+        $resultset = Mockery::mock(ResultsetInterface::class);
+
+        $I->expectThrowable(
+            InvalidArgumentException::class,
+            fn () => new Paginator($resultset, 10, new Cursor(0, false, false)),
+        );
     }
 }
