@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.1.1](https://github.com/headio/phalcon-service-layer/compare/v8.1.0...v8.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* keep the revision usable after an update fails in the database ([86c0b04](https://github.com/headio/phalcon-service-layer/commit/86c0b04cc8b15b5b40c58ec0099598873da3ead5))
+
 ## [8.1.0](https://github.com/headio/phalcon-service-layer/compare/v8.0.0...v8.1.0) (2026-12-23)
 
 
