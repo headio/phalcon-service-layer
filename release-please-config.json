@@ -5,7 +5,6 @@
     ".": {
       "release-type": "php",
       "package-name": "headio/phalcon-service-layer",
-      "release-as": "8.1.0",
       "include-component-in-tag": false,
       "changelog-sections": [
         {
