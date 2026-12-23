@@ -56,10 +56,16 @@ class Store implements StoreInterface
         array $dependsOn = [],
         ?int $raceConditionTtl = null,
         bool $force = false,
+        ?string $version = null,
     ): mixed {
         $parts = is_array($key) ? $key : [$key];
         $name = $this->key($parts);
+        $own = $version;
         $version = $this->version($parts, $dependsOn);
+
+        if ($own !== null) {
+            $version .= ';' . $own;
+        }
         $seconds = $this->seconds($ttl ?? $this->ttl);
         $race = max(0, $raceConditionTtl ?? $this->raceConditionTtl ?? 0);
         // forced: recompute and overwrite, whatever is cached

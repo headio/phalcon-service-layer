@@ -169,9 +169,11 @@ Kept for when a second project needs the store:
       to the v8.1.0 release notes and CHANGELOG.md by hand.
 - [x] `feat: fetch several entries at once` (`fetchMulti`): one
       `getMultiple()`, which Phalcon's Redis adapter sends as one MGET.
-- [ ] Collection keys, option C of the cache key discussion: entries
-      versioned by `COUNT(*)` and `MAX(revision)`. Only for a query that is
-      expensive enough to justify an aggregate query on every read.
+- [x] Collection keys, option C of the cache key discussion:
+      `QueryRepository::collectionVersion()`, passed as fetch()'s `version`.
+      `MAX(revision)` would miss a save of any row but the newest, so it
+      uses `COUNT(*)`, `SUM(revision)` (or `MAX(modified)`) and `SUM(pk)`,
+      over the criteria's SQL as a subquery so a limit applies.
 - [x] `test: cover the Revisionable read-back after a failed save` (the
       `notSaved` path). Testing it found a bug: an UPDATE failing in the
       database throws without firing `notSaved`, leaving the SQL expression
