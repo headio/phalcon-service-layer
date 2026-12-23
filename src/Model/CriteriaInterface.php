@@ -11,7 +11,16 @@ namespace Headio\Phalcon\ServiceLayer\Model;
 
 use Headio\Phalcon\ServiceLayer\Filter\Condition;
 use Phalcon\Mvc\Model\CriteriaInterface as PhalconCriteriaInterface;
+use Phalcon\Mvc\Model\Query\BuilderInterface;
 
+/**
+ * Criteria extends Phalcon's Model\Criteria, which provides createBuilder();
+ * Phalcon's CriteriaInterface doesn't declare it, so it's declared here for
+ * the repositories that call it, without adding it to the interface's
+ * methods for implementers.
+ *
+ * @method BuilderInterface createBuilder()
+ */
 interface CriteriaInterface extends PhalconCriteriaInterface
 {
     /**

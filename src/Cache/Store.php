@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Headio\Phalcon\ServiceLayer\Cache;
 
 use Headio\Phalcon\ServiceLayer\Exception\InvalidArgumentException;
+use Phalcon\Cache\AbstractCache;
 use Phalcon\Cache\CacheInterface;
 use Closure;
 use DateInterval;
@@ -141,7 +142,7 @@ class Store implements StoreInterface
                 && array_key_exists('version', $entry)
                 && array_key_exists('data', $entry)
                 && $entry['version'] === $version
-                && (($entry['expires'] ?? null) === null || $this->now() < $entry['expires'])
+                && $this->isFresh($entry['expires'] ?? null)
             ) {
                 $values[$name] = $entry['data'];
 
@@ -152,7 +153,7 @@ class Store implements StoreInterface
             $missed[$name] = [
                 'version' => $version,
                 'data' => $values[$name],
-                'expires' => $seconds === null ? null : $this->now() + $seconds,
+                'expires' => $seconds === null ? null : $this->now() + (float) $seconds,
             ];
         }
 
@@ -161,6 +162,14 @@ class Store implements StoreInterface
         }
 
         return $values;
+    }
+
+    /**
+     * Whether an entry expiring at $expires (null: never) is still fresh.
+     */
+    private function isFresh(mixed $expires): bool
+    {
+        return $expires === null || $this->now() < (float) $expires;
     }
 
     /**
@@ -182,7 +191,7 @@ class Store implements StoreInterface
             [
                 'version' => $version,
                 'data' => $data,
-                'expires' => $seconds === null ? null : $this->now() + $seconds,
+                'expires' => $seconds === null ? null : $this->now() + (float) $seconds,
             ],
             $seconds === null ? null : $seconds + $race,
         );
@@ -249,10 +258,7 @@ class Store implements StoreInterface
     public function touch(string ...$models): void
     {
         foreach ($models as $model) {
-            $this->cache->getAdapter()->setForever(
-                $this->generationKey($model),
-                microtime(true),
-            );
+            $this->setForever($this->generationKey($model), microtime(true));
         }
     }
 
@@ -265,10 +271,26 @@ class Store implements StoreInterface
         $key = $this->generationKey($model);
 
         if (!$this->cache->has($key)) {
-            $this->cache->getAdapter()->setForever($key, microtime(true));
+            $this->setForever($key, microtime(true));
         }
 
         return (string) $this->cache->get($key);
+    }
+
+    /**
+     * Store a value without a TTL. Phalcon's caches (AbstractCache) can,
+     * through their adapter; any other PSR-16 style cache gets its default
+     * TTL, after which a new generation starts, which is safe.
+     */
+    private function setForever(string $key, mixed $value): void
+    {
+        if ($this->cache instanceof AbstractCache) {
+            $this->cache->getAdapter()->setForever($key, $value);
+
+            return;
+        }
+
+        $this->cache->set($key, $value);
     }
 
     /**

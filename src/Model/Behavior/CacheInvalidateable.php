@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Headio\Phalcon\ServiceLayer\Model\Behavior;
 
 use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
+use Phalcon\Mvc\Model;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
 use Phalcon\Mvc\Model\BehaviorInterface;
@@ -37,7 +38,7 @@ class CacheInvalidateable extends Behavior implements BehaviorInterface
     {
         $collection = $this->getOptions($type)['invalidate'] ?? $this->getOptions()['invalidate'] ?? [];
 
-        if ($type !== 'afterDelete' && $type !== 'afterSave') {
+        if (($type !== 'afterDelete' && $type !== 'afterSave') || !$model instanceof Model) {
             return;
         }
 

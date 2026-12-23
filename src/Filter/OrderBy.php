@@ -11,7 +11,7 @@ namespace Headio\Phalcon\ServiceLayer\Filter;
 
 interface OrderBy
 {
-    public const ASC = 'ASC';
+    public const string ASC = 'ASC';
 
-    public const DESC = 'DESC';
+    public const string DESC = 'DESC';
 }

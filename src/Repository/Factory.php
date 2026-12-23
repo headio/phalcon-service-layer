@@ -14,6 +14,7 @@ use Headio\Phalcon\ServiceLayer\Exception\RuntimeException;
 use ReflectionClass;
 
 use function class_exists;
+use function is_a;
 use function sprintf;
 
 /**
@@ -35,18 +36,15 @@ class Factory implements FactoryInterface
             );
         }
 
-        $rc = new ReflectionClass($class);
-
-        if (!$rc->implementsInterface(__NAMESPACE__ . '\\RepositoryInterface')) {
+        if (!is_a($class, RepositoryInterface::class, true)) {
             throw new RuntimeException(
                 sprintf(
                     'Repository %s does not implement repository interface.',
-                    $rc->getShortName()
+                    (new ReflectionClass($class))->getShortName()
                 )
             );
         }
 
-        /** @psalm-suppress LessSpecificReturnStatement */
         return new $class();
     }
 }

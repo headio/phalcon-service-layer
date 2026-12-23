@@ -11,6 +11,7 @@ namespace Headio\Phalcon\ServiceLayer\Model\Behavior;
 
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
+use Phalcon\Mvc\Model;
 use Phalcon\Mvc\ModelInterface;
 
 use function implode;
@@ -30,8 +31,9 @@ trait RecordSqlTrait
      */
     private function recordTable(ModelInterface $model, AdapterInterface $connection): string
     {
-        $source = $model->getSchema()
-            ? [$model->getSchema(), $model->getSource()]
+        $schema = $model->getSchema();
+        $source = $schema !== null && $schema !== ''
+            ? [$schema, $model->getSource()]
             : $model->getSource();
 
         return $connection->escapeIdentifier($source);
@@ -45,6 +47,9 @@ trait RecordSqlTrait
      */
     private function recordCondition(ModelInterface $model, AdapterInterface $connection): array
     {
+        // the behaviors only pass Phalcon models (see their notify())
+        assert($model instanceof Model);
+
         $conditions = [];
         $values = [];
 
