@@ -458,6 +458,20 @@ Each entry is stored with a version. Reading it under a different version is a m
 
 A TTL still applies: the store's default, or the `ttl` given to `fetch()`.
 
+#### Versioning a query by its records
+
+`dependsOn` refreshes a cached query whenever any record of a model changes. For a query over a busy table, that's often. `collectionVersion()` of the repository versions the query by the records it selects instead, like a Rails collection's cache version: pass it as `version`, and the entry refreshes only when one of those records is created, saved or deleted.
+
+```php
+$admins = $this->cacheStore->fetch(
+    ['user', 'admins'],
+    fn () => $this->repository->find($criteria),
+    version: $this->repository->collectionVersion($criteria),
+);
+```
+
+It runs one aggregate query over the criteria's own SQL, so their conditions, order and limit apply: the row count, the sum of the primary key, and the sum of the `revision` column (every save adds 1), or without one the latest `modified` time (whole seconds). That's a query on every read, though a cheap one: use it for queries that are expensive enough to cache, on tables too busy for `dependsOn`. A model with neither column can't be versioned this way.
+
 #### Stampede protection
 
 When a popular entry expires, every request that reads it before the first one has recomputed it recomputes it too. `raceConditionTtl` prevents that, like Rails' `race_condition_ttl`: once the entry expires, the first caller extends it by that many seconds and recomputes it, while the callers arriving meanwhile are served the expired value.

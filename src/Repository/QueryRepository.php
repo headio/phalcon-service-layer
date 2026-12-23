@@ -18,6 +18,7 @@ use Headio\Phalcon\ServiceLayer\Model\ModelInterface;
 use Headio\Phalcon\ServiceLayer\Paginator\Adapter\Cursor;
 use Headio\Phalcon\ServiceLayer\Paginator\Adapter\CursorInterface;
 use Headio\Phalcon\ServiceLayer\Paginator\Cursor\QueryableInterface;
+use Phalcon\Db\Enum;
 use Phalcon\Di\Injectable;
 use Phalcon\Mvc\Model\ResultsetInterface;
 use Phalcon\Mvc\Model\Row;
@@ -26,7 +27,9 @@ use Phalcon\Support\Helper\Str\Decapitalize;
 use Phalcon\Support\Helper\Str\Uncamelize;
 
 use function class_exists;
+use function count;
 use function current;
+use function implode;
 use function sprintf;
 use function strrpos;
 use function substr;
@@ -160,6 +163,63 @@ abstract class QueryRepository extends Injectable implements RepositoryInterface
         }
 
         return $fqcn;
+    }
+
+    /**
+     * Return a version of the records the criteria select, for caching
+     * their result, like a Rails collection's cache version: it changes
+     * whenever one of those records is created, saved or deleted. Pass it
+     * to the cache store as fetch()'s `version`.
+     *
+     * One aggregate query over the criteria's own SQL (as a subquery, so
+     * its conditions, order and limit apply) combines the row count, the
+     * sum of the primary key (so a delete and an insert can't cancel out)
+     * and either the sum of the `revision` column (every save adds 1) or,
+     * without one, the latest `modified` time (whole seconds). It costs a
+     * query on every read, so it suits queries that are expensive enough
+     * to cache but whose model changes too often to version by generation.
+     *
+     * @throws InvalidArgumentException when the model has neither a
+     *     `revision` nor a `modified` column
+     */
+    public function collectionVersion(CriteriaInterface $criteria): string
+    {
+        $modelName = $this->getModel();
+        /** @var ModelInterface $model */
+        $model = new $modelName();
+        $metaData = $model->getModelsMetaData();
+        $connection = $model->getReadConnection();
+        $alias = $connection->escapeIdentifier('t');
+        $column = fn (string $name): string => $alias . '.' . $connection->escapeIdentifier($name);
+
+        if ($metaData->hasAttribute($model, 'revision')) {
+            [$change, $label] = ['SUM(' . $column('revision') . ')', 'r'];
+        } elseif ($metaData->hasAttribute($model, 'modified')) {
+            [$change, $label] = ['MAX(' . $column('modified') . ')', 'm'];
+        } else {
+            throw new InvalidArgumentException(
+                sprintf('Model "%s" has neither a revision nor a modified column to version by.', $modelName)
+            );
+        }
+
+        $aggregates = ['COUNT(*)', $change];
+        $keys = $metaData->getPrimaryKeyAttributes($model);
+
+        if (count($keys) === 1) {
+            $aggregates[] = 'SUM(' . $column($keys[0]) . ')';
+        }
+
+        $query = $criteria->createBuilder()->getQuery()->getSql();
+        $row = $connection->fetchOne(
+            sprintf('SELECT %s FROM (%s) AS %s', implode(', ', $aggregates), $query['sql'], $alias),
+            Enum::FETCH_NUM,
+            $query['bind'] ?? [],
+            $query['bindTypes'] ?? [],
+        );
+
+        $version = 'c' . (int) ($row[0] ?? 0) . '-' . $label . (string) ($row[1] ?? 0);
+
+        return isset($aggregates[2]) ? $version . '-k' . (string) ($row[2] ?? 0) : $version;
     }
 
     /**

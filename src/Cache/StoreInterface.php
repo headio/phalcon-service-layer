@@ -41,6 +41,8 @@ interface StoreInterface
      *     store's default; 0 turns it off.
      * @param bool $force recompute the value and overwrite the entry even if
      *     it's fresh, like Rails' `force: true`
+     * @param string|null $version a version of your own, added to the entry's,
+     *     e.g. QueryRepository::collectionVersion() for a query's records
      */
     public function fetch(
         string|int|CacheableInterface|array $key,
@@ -49,6 +51,7 @@ interface StoreInterface
         array $dependsOn = [],
         ?int $raceConditionTtl = null,
         bool $force = false,
+        ?string $version = null,
     ): mixed;
 
     /**
