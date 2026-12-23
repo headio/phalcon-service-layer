@@ -440,6 +440,47 @@ class StoreCest
         $I->assertArrayNotHasKey('cmdstat_get', $stats);
     }
 
+    public function movesGenerationsOnAgainWhenTheTransactionCommits(IntegrationTester $I): void
+    {
+        $I->wantToTest('CacheInvalidateable starting a new generation again once the transaction commits');
+
+        // every test runs in a transaction, which is rolled back afterwards;
+        // the commit is announced by hand, as the connection would
+        $db = $I->getService('db');
+        $cache = $I->getService('modelsCache');
+        $I->assertTrue($db->isUnderTransaction());
+
+        $role = Role::findFirst(5);
+        $role->assign(['label' => 'Visitor']);
+        $role->update();
+        $saved = $cache->get('generation.Stub.Domain.Model.Role');
+
+        $db->getEventsManager()->fire('db:commitTransaction', $db);
+        $committed = $cache->get('generation.Stub.Domain.Model.Role');
+        $I->assertNotEquals($saved, $committed);
+
+        // once only: the listener is gone after the commit
+        $db->getEventsManager()->fire('db:commitTransaction', $db);
+        $I->assertEquals($committed, $cache->get('generation.Stub.Domain.Model.Role'));
+    }
+
+    public function leavesGenerationsAloneWhenTheTransactionRollsBack(IntegrationTester $I): void
+    {
+        $I->wantToTest('no second generation when the transaction rolls back');
+
+        $db = $I->getService('db');
+        $cache = $I->getService('modelsCache');
+
+        $role = Role::findFirst(5);
+        $role->assign(['label' => 'Visitor']);
+        $role->update();
+        $saved = $cache->get('generation.Stub.Domain.Model.Role');
+
+        $db->getEventsManager()->fire('db:rollbackTransaction', $db);
+        $db->getEventsManager()->fire('db:commitTransaction', $db);
+        $I->assertEquals($saved, $cache->get('generation.Stub.Domain.Model.Role'));
+    }
+
     public function deletesAnEntry(IntegrationTester $I): void
     {
         $I->wantToTest('deleting an entry by its parts');

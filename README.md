@@ -537,7 +537,7 @@ None, unless a record is part of a key. What versions an entry depends on how it
 | The same, where refreshing within a second is enough | the record's `modified` time | `modified` (**TimestampableTrait**) |
 | The same, with neither column | nothing: only the TTL expires the entry | none |
 
-Only a model used as part of a key implements **CacheableInterface**. A model generation moves on when its **CacheInvalidateable** runs, after the save but before the transaction commits: a reader in between can cache data the transaction is replacing, under the new generation, and that entry stays until the next change or its TTL. Versions taken from `revision` don't have that gap, as they come from the row the data is read with.
+Only a model used as part of a key implements **CacheableInterface**. A model generation moves on when its **CacheInvalidateable** runs, right after the save; inside a transaction, it moves on again once the transaction commits (and not if it rolls back). A reader between the save and the commit could cache the data being replaced under the first new generation; the second one makes that entry miss.
 
 #### Touching related records
 

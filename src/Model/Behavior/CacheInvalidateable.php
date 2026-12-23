@@ -19,6 +19,10 @@ use Phalcon\Mvc\Model\BehaviorInterface;
  * model listed under `invalidate`, refreshing the cache store's entries
  * that depend on them. It needs a `cacheStore` service (Cache\Store).
  *
+ * Inside a transaction it starts them again once the transaction commits
+ * (TouchOnCommit): a reader between the save and the commit could
+ * otherwise cache the data being replaced under the new generation.
+ *
  * ```php
  * $this->addBehavior(new CacheInvalidateable(['invalidate' => [Role::class, User::class]]));
  * ```
@@ -47,6 +51,16 @@ class CacheInvalidateable extends Behavior implements BehaviorInterface
             );
         }
 
-        $di->get('cacheStore')->touch(...$collection);
+        $store = $di->get('cacheStore');
+        $store->touch(...$collection);
+
+        // inside a transaction, again once it commits: a reader between the
+        // save and the commit can cache the data being replaced under the
+        // generation just started
+        $connection = $model->getWriteConnection();
+
+        if ($connection->isUnderTransaction()) {
+            TouchOnCommit::add($connection, $store, $collection);
+        }
     }
 }
