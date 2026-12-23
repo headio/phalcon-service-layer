@@ -418,6 +418,16 @@ A key is built from parts: strings, numbers and cacheable records. Phalcon's cac
 | `['page', 2]` | `page.2` |
 | `[User::class, 'count']` | `App.Domain.Model.User.count` |
 
+How long, whether, and when to recompute are decided per call:
+
+- **TTL:** `ttl: 600` (seconds, or a `DateInterval`) caches that entry for that long; without it, the store's default applies.
+- **No cache:** call the repository without `fetch()`, e.g. `$this->repository->find($criteria)`. To decide at run time: `$useCache ? $this->cacheStore->fetch($key, $load) : $load()`.
+- **Recompute:** `force: true` runs the callback and overwrites the entry even when it's fresh, like Rails' `force: true`.
+
+```php
+$admins = $this->cacheStore->fetch(['user', 'admins'], $load, ttl: 600, force: true);
+```
+
 The store also has:
 
 - `key($parts)`: the key the parts build, to inspect an entry;

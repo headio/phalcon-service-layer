@@ -323,6 +323,33 @@ class StoreCest
         $I->assertSame('kept', $this->store->fetch('probe', fn () => $I->fail('Not read.')));
     }
 
+    public function recomputesAFreshEntryWhenForced(IntegrationTester $I): void
+    {
+        $I->wantToTest('a forced fetch recomputing a fresh entry and overwriting it');
+
+        $this->store->fetch('probe', fn () => 'old');
+
+        $I->assertSame('new', $this->store->fetch('probe', fn () => 'new', force: true));
+        // the forced value replaced the entry
+        $I->assertSame('new', $this->store->fetch('probe', fn () => $I->fail('Not cached.')));
+    }
+
+    public function keepsTheEntrysVersionWhenForced(IntegrationTester $I): void
+    {
+        $I->wantToTest('a forced fetch storing the entry under its current version');
+
+        $user = User::findFirst(5);
+        $this->store->fetch([$user, 'roles'], fn () => 'old');
+        $this->store->fetch([$user, 'roles'], fn () => 'new', force: true);
+
+        $I->assertSame('new', $this->store->fetch([$user, 'roles'], fn () => $I->fail('Not cached.')));
+
+        // a change to the user still refreshes the forced entry
+        $user->update();
+
+        $I->assertSame('newer', $this->store->fetch([$user, 'roles'], fn () => 'newer'));
+    }
+
     public function deletesAnEntry(IntegrationTester $I): void
     {
         $I->wantToTest('deleting an entry by its parts');

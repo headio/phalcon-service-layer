@@ -39,6 +39,8 @@ interface StoreInterface
      *     extends it by this many seconds and recomputes it, while other
      *     callers are served the expired value meanwhile. Null uses the
      *     store's default; 0 turns it off.
+     * @param bool $force recompute the value and overwrite the entry even if
+     *     it's fresh, like Rails' `force: true`
      */
     public function fetch(
         string|int|CacheableInterface|array $key,
@@ -46,6 +48,7 @@ interface StoreInterface
         DateInterval|int|null $ttl = null,
         array $dependsOn = [],
         ?int $raceConditionTtl = null,
+        bool $force = false,
     ): mixed;
 
     /**

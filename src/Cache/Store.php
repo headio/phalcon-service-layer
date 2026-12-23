@@ -54,13 +54,15 @@ class Store implements StoreInterface
         DateInterval|int|null $ttl = null,
         array $dependsOn = [],
         ?int $raceConditionTtl = null,
+        bool $force = false,
     ): mixed {
         $parts = is_array($key) ? $key : [$key];
         $name = $this->key($parts);
         $version = $this->version($parts, $dependsOn);
         $seconds = $this->seconds($ttl ?? $this->ttl);
         $race = max(0, $raceConditionTtl ?? $this->raceConditionTtl ?? 0);
-        $entry = $this->cache->get($name);
+        // forced: recompute and overwrite, whatever is cached
+        $entry = $force ? null : $this->cache->get($name);
 
         // An entry is [version, data, expires]: Phalcon's storage mangles
         // bare falsy values, the version decides whether the entry still
