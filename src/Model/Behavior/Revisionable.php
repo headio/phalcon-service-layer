@@ -33,7 +33,7 @@ class Revisionable extends Behavior implements BehaviorInterface
 {
     use RecordSqlTrait;
 
-    private const COLUMN = 'revision';
+    private const string COLUMN = 'revision';
 
     /**
      * {@inheritDoc}
@@ -41,6 +41,12 @@ class Revisionable extends Behavior implements BehaviorInterface
     #[\Override]
     public function notify(string $type, ModelInterface $model): void
     {
+        // read and write attributes belong to Phalcon\Mvc\Model, which every
+        // model a behavior is attached to extends
+        if (!$model instanceof Model) {
+            return;
+        }
+
         switch ($type) {
             case 'beforeCreate':
                 $model->writeAttribute(self::COLUMN, 1);
@@ -74,9 +80,12 @@ class Revisionable extends Behavior implements BehaviorInterface
      */
     private function storeRevision(ModelInterface $model, int $revision): void
     {
+        // the behaviors only pass Phalcon models (see their notify())
+        assert($model instanceof Model);
+
         $model->writeAttribute(self::COLUMN, $revision);
 
-        if ($model instanceof Model && $model->hasSnapshotData()) {
+        if ($model->hasSnapshotData()) {
             // Phalcon's stubs type the snapshot with MvcTypes aliases that
             // Psalm can't resolve; it is an array of attribute values
             /** @var array<string, mixed> $snapshot */

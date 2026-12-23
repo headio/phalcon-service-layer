@@ -41,7 +41,21 @@ final class TouchOnCommit
     private static ?WeakMap $pending = null;
 
     /**
-     * @var array<string, true>
+     * @return WeakMap<AdapterInterface, self>
+     */
+    private static function pending(): WeakMap
+    {
+        if (self::$pending === null) {
+            /** @var WeakMap<AdapterInterface, self> $pending */
+            $pending = new WeakMap();
+            self::$pending = $pending;
+        }
+
+        return self::$pending;
+    }
+
+    /**
+     * @var array<class-string, true>
      */
     private array $models = [];
 
@@ -60,13 +74,14 @@ final class TouchOnCommit
      * transaction commits. Return false if the connection can't announce
      * its commit (it isn't events aware).
      *
-     * @param list<string> $models
+     * @param list<class-string> $models
      */
     public static function add(AdapterInterface $connection, StoreInterface $store, array $models): bool
     {
-        self::$pending ??= new WeakMap();
+        $pending = self::pending();
+        $listener = $pending[$connection] ?? null;
 
-        if (!isset(self::$pending[$connection])) {
+        if ($listener === null) {
             if (!$connection instanceof EventsAwareInterface) {
                 return false;
             }
@@ -80,11 +95,11 @@ final class TouchOnCommit
 
             $listener = new self($eventsManager, $store);
             $eventsManager->attach('db', $listener);
-            self::$pending[$connection] = $listener;
+            $pending[$connection] = $listener;
         }
 
         foreach ($models as $model) {
-            self::$pending[$connection]->models[$model] = true;
+            $listener->models[$model] = true;
         }
 
         return true;
@@ -110,6 +125,6 @@ final class TouchOnCommit
     private function detach(AdapterInterface $connection): void
     {
         $this->eventsManager->detach('db', $this);
-        unset(self::$pending[$connection]);
+        unset(self::pending()[$connection]);
     }
 }

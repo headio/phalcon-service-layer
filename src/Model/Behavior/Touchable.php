@@ -11,6 +11,7 @@ namespace Headio\Phalcon\ServiceLayer\Model\Behavior;
 
 use DateTimeImmutable;
 use Phalcon\Db\Column;
+use Phalcon\Mvc\Model;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\Behavior;
 use Phalcon\Mvc\Model\BehaviorInterface;
@@ -72,7 +73,7 @@ class Touchable extends Behavior implements BehaviorInterface
             /** @var mixed $related */
             $related = $model->getRelated($alias);
 
-            if (!$related instanceof ModelInterface) {
+            if (!$related instanceof Model) {
                 continue;
             }
 
@@ -103,6 +104,9 @@ class Touchable extends Behavior implements BehaviorInterface
      */
     private function touch(ModelInterface $record): bool
     {
+        // getRelated() returned a Phalcon model (see notify())
+        assert($record instanceof Model);
+
         $metaData = $record->getModelsMetaData();
         $connection = $record->getWriteConnection();
         $hasRevision = $metaData->hasAttribute($record, 'revision');
