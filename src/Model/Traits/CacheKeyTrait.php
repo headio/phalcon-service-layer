@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Headio\Phalcon\ServiceLayer\Model\Traits;
 
+use function method_exists;
 use function property_exists;
 use function strtolower;
 
@@ -36,7 +37,12 @@ trait CacheKeyTrait
     public function getCacheVersion(): string
     {
         if (property_exists($this, 'revision')) {
-            return 'r' . (int) $this->readAttribute('revision');
+            // getRevision() (RevisionableTrait) copes with a failed update
+            $revision = method_exists($this, 'getRevision')
+                ? $this->getRevision()
+                : (int) $this->readAttribute('revision');
+
+            return 'r' . $revision;
         }
 
         return (string) $this->readAttribute('modified');

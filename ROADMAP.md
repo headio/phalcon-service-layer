@@ -172,8 +172,11 @@ Kept for when a second project needs the store:
 - [ ] Collection keys, option C of the cache key discussion: entries
       versioned by `COUNT(*)` and `MAX(revision)`. Only for a query that is
       expensive enough to justify an aggregate query on every read.
-- [ ] `test: cover the Revisionable read-back after a failed save` (the
-      `notSaved` path).
+- [x] `test: cover the Revisionable read-back after a failed save` (the
+      `notSaved` path). Testing it found a bug: an UPDATE failing in the
+      database throws without firing `notSaved`, leaving the SQL expression
+      in `revision`, so `getRevision()` and the cache version failed. Fixed
+      with `RevisionIncrement`, which remembers the revision it replaced.
 - [ ] The package split (Phase 4), when a second project needs the store.
 
 ## Beyond 7.0
