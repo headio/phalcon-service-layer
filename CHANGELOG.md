@@ -1,5 +1,17 @@
 # Changelog
 
+## [8.4.0](https://github.com/headio/phalcon-service-layer/compare/v8.3.0...v8.4.0) (2026-12-23)
+
+
+### Features
+
+* version a cached query by the records it selects ([ef05370](https://github.com/headio/phalcon-service-layer/commit/ef053700adc16309f7506b3f61f154a92eea8362))
+
+
+### Bug Fixes
+
+* move model generations on again when the transaction commits ([9d94e65](https://github.com/headio/phalcon-service-layer/commit/9d94e6513735a2b53f437fb4f84153c989114144))
+
 ## [8.3.0](https://github.com/headio/phalcon-service-layer/compare/v8.2.0...v8.3.0) (2026-12-23)
 
 
