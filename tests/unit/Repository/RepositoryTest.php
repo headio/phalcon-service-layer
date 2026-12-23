@@ -190,4 +190,19 @@ class RepositoryTest extends UnitTest
         $c->eq('label', $expected['label']);
         $m->find($c);
     }
+
+    public function testReturnsTheUnqualifiedModelName(): void
+    {
+        expect((new Repository())->getModel(true))->toEqual('Role');
+
+        // a class without a namespace keeps its whole name
+        $repository = new class () extends QueryRepository {
+            protected function getModelName(): string
+            {
+                return 'ArrayObject';
+            }
+        };
+
+        expect($repository->getModel(true))->toEqual('ArrayObject');
+    }
 }
