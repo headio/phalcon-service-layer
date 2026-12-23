@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.1.0](https://github.com/headio/phalcon-service-layer/compare/v8.0.0...v8.1.0) (2026-12-23)
+
+
+### Features
+
+* protect Store::fetch() from stampedes ([25bc135](https://github.com/headio/phalcon-service-layer/commit/25bc1350e063f94a0f54425936277be861daaf34))
+
 ## [8.0.0](https://github.com/headio/phalcon-service-layer/compare/v7.0.0...v8.0.0) (2026-12-22)
 
 
