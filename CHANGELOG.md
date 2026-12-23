@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.4.1](https://github.com/headio/phalcon-service-layer/compare/v8.4.0...v8.4.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* report models and resultsets that don't fit, clearly ([ae6b963](https://github.com/headio/phalcon-service-layer/commit/ae6b963a4c62497c6fa586ac5149bc4262831ecf))
+* return a namespace-less model name whole from getModel(true) ([283b90d](https://github.com/headio/phalcon-service-layer/commit/283b90da4d870714e1afd6bf3e4687199a80f5a7))
+
 ## [8.4.0](https://github.com/headio/phalcon-service-layer/compare/v8.3.0...v8.4.0) (2026-12-23)
 
 
