@@ -26,15 +26,13 @@ abstract class AbstractModel extends Model implements ModelInterface
 {
     /**
      * {@inheritDoc}
+     *
+     * Sets no ORM options: those are process-global, so the application
+     * sets them once at bootstrap, with Orm::setup(). Kept so models can
+     * call parent::initialize().
      */
     public function initialize(): void
     {
-        self::setup(
-            [
-                'castOnHydrate' => true,
-                'notNullValidations' => false,
-            ]
-        );
     }
 
     /**

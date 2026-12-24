@@ -27,6 +27,7 @@ Releases are tagged from `main`. The old version branches (`3.x`, `4.x`, `5.x` a
 
 | Version | PHP | Phalcon |
 |---|---|---|
+| `^9.0` | 8.3+ | 5.23+ |
 | `^8.0` | 8.3+ | 5.23+ |
 | `^7.0` | 8.3+ | 5.23+ |
 | `^6.0` | 8.3+ | 5.23+ |
@@ -581,6 +582,16 @@ Statements in PHQL, such as `unlink()` of the **RelationshipTrait**, fire no mod
 This library provides a cursor-based paginator adapter; see **_stub** directory inside the test directory for usage.
 
 ### The model
+
+**The ORM's options.** Set them once, where the application boots, with `Orm::setup()`. It applies the options the library's models expect (`castOnHydrate` on, `notNullValidations` off), then any you pass, which win:
+
+```php
+use Headio\Phalcon\ServiceLayer\Model\Orm;
+
+Orm::setup(['exceptionOnFailedSave' => true]);
+```
+
+Phalcon's `Model::setup()` writes process-global settings, so they apply to every model at once. Don't set them in a model's `initialize()`: the last model to initialize would decide them for all the others.
 
 All models must extend the abstract **Model** class, which implements the following model interface:
 
