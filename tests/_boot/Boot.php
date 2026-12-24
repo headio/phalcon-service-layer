@@ -12,6 +12,7 @@ declare(strict_types=1);
 use Dotenv\Dotenv;
 use Headio\Phalcon\Bootstrap\Application\Factory as AppFactory;
 use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
+use Headio\Phalcon\ServiceLayer\Model\Orm;
 use Phalcon\Config\Config;
 
 chdir(dirname(__DIR__, 2));
@@ -23,6 +24,8 @@ try {
     $config = new Config(
         require 'tests/_boot/Config.php'
     );
+    // The ORM's options, once for every model (they're process-global)
+    Orm::setup(['exceptionOnFailedSave' => true]);
     $di = (new DiFactory($config))->createDefaultMvc();
     /** @var \Phalcon\Mvc\Application */
     $app = (new AppFactory($di))->createForMvc();

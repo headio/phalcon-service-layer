@@ -91,12 +91,6 @@ class User extends Model implements UserInterface, CacheableInterface
     {
         parent::initialize();
 
-        self::setup(
-            [
-                'exceptionOnFailedSave' => true,
-            ]
-        );
-
         $this->addBehavior(new Timestampable());
         $this->addBehavior(new Revisionable());
         $this->addBehavior(new Publishable());

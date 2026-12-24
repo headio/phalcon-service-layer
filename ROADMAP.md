@@ -200,6 +200,15 @@ Kept for when a second project needs the store:
       generation. CacheInvalidateable now moves them on again on the
       connection's `db:commitTransaction` (TouchOnCommit).
 
+## 9.0
+
+- [x] `feat!: set the ORM's options once, with Orm::setup()`:
+      `AbstractModel::initialize()` called `Model::setup()`, which writes
+      process-global settings, so every model class reset
+      `castOnHydrate` and `notNullValidations` for all of them, and an
+      application couldn't change those. Apps now call `Orm::setup()` at
+      bootstrap, with options of their own that win. UPGRADE-9.0.md.
+
 ## Beyond 8.x
 
 - **PHP 8.6.** Install the extensions without `pecl`: PHP's PIE installer,
