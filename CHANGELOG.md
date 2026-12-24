@@ -1,5 +1,16 @@
 # Changelog
 
+## [9.0.0](https://github.com/headio/phalcon-service-layer/compare/v8.4.1...v9.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* AbstractModel no longer sets castOnHydrate and notNullValidations. Call Orm::setup() where the application boots, or Phalcon's defaults apply. See UPGRADE-9.0.md.
+
+### Features
+
+* set the ORM's options once, with Orm::setup() ([964c0f0](https://github.com/headio/phalcon-service-layer/commit/964c0f0e1194f7e91c56e685d60da18fd4b8a3ad))
+
 ## [8.4.1](https://github.com/headio/phalcon-service-layer/compare/v8.4.0...v8.4.1) (2026-12-23)
 
 
