@@ -11,14 +11,78 @@ namespace Headio\Phalcon\ServiceLayer\Service\Traits;
 
 use Headio\Phalcon\ServiceLayer\Model\ModelInterface;
 use Phalcon\Mvc\Model\Transaction\Failed as TransactionFailed;
+use Phalcon\Mvc\Model\TransactionInterface;
+use Throwable;
 
 /**
- * A simple transactional trait to perform isolated transactions.
+ * Runs the writes of a service in transactions.
  *
- * @property \Phalcon\Mvc\Model\TransactionInterface $transactionManager
+ * @property \Phalcon\Mvc\Model\Transaction\ManagerInterface $transactionManager
  */
 trait TransactionalTrait
 {
+    /**
+     * Run a callback in a transaction and return its result. The transaction
+     * is committed when the callback returns, and rolled back when it returns
+     * false (a transaction failed exception is thrown) or throws (the same
+     * exception is thrown again).
+     *
+     * The callback receives the transaction, to attach to the models it
+     * writes with setTransaction().
+     *
+     * Inside another transaction of the transaction manager, the callback
+     * joins that one: only the outermost call commits or rolls back. Let the
+     * exception of an inner call through; if the outer callback catches it,
+     * whatever the inner call had already written is committed.
+     *
+     * @template T
+     *
+     * @param callable(TransactionInterface): T $callback
+     *
+     * @return T
+     *
+     * @throws TransactionFailed
+     */
+    protected function transactional(callable $callback): mixed
+    {
+        $manager = $this->transactionManager;
+        $joined = $manager->has();
+        $transaction = $manager->get();
+
+        if (!$joined) {
+            $transaction->throwRollbackException(true);
+        }
+
+        try {
+            $result = $callback($transaction);
+
+            if (false === $result) {
+                throw new TransactionFailed('Transaction aborted');
+            }
+        } catch (Throwable $exception) {
+            /**
+             * The manager no longer has the transaction if the
+             * callback rolled it back itself.
+             */
+            if (!$joined && $manager->has()) {
+                try {
+                    $transaction->throwRollbackException(false)->rollback();
+                } catch (Throwable) {
+                    // e.g. the database already rolled back after a deadlock;
+                    // the exception that caused it says more
+                }
+            }
+
+            throw $exception;
+        }
+
+        if (!$joined) {
+            $transaction->commit();
+        }
+
+        return $result;
+    }
+
     /**
      * Delete an existing record; returns true on success
      * and throws a transaction failed exception on failure.
@@ -27,18 +91,14 @@ trait TransactionalTrait
      */
     protected function delete(ModelInterface $model): bool
     {
-        $transaction = $this->transactionManager
-            ->get()
-            ->throwRollbackException(true);
-        $model->setTransaction($transaction);
+        return $this->transactional(
+            static function (TransactionInterface $transaction) use ($model): bool {
+                $model->setTransaction($transaction);
 
-        if (false === $model->delete()) {
-            $transaction->rollback('Unable to delete record.', $model);
-        }
-
-        $transaction->commit();
-
-        return true;
+                return $model->delete()
+                    ?: throw new TransactionFailed('Unable to delete record.', $model);
+            }
+        );
     }
 
     /**
@@ -49,17 +109,14 @@ trait TransactionalTrait
      */
     protected function insert(ModelInterface $model): bool
     {
-        $transaction = $this->transactionManager->get()
-            ->throwRollbackException(true);
-        $model->setTransaction($transaction);
+        return $this->transactional(
+            static function (TransactionInterface $transaction) use ($model): bool {
+                $model->setTransaction($transaction);
 
-        if (false === $model->create()) {
-            $transaction->rollback('Unable to create new record.', $model);
-        }
-
-        $transaction->commit();
-
-        return true;
+                return $model->create()
+                    ?: throw new TransactionFailed('Unable to create new record.', $model);
+            }
+        );
     }
 
     /**
@@ -70,16 +127,13 @@ trait TransactionalTrait
      */
     protected function update(ModelInterface $model): bool
     {
-        $transaction = $this->transactionManager->get()
-            ->throwRollbackException(true);
-        $model->setTransaction($transaction);
+        return $this->transactional(
+            static function (TransactionInterface $transaction) use ($model): bool {
+                $model->setTransaction($transaction);
 
-        if (false === $model->update()) {
-            $transaction->rollback('Unable to update record.', $model);
-        }
-
-        $transaction->commit();
-
-        return true;
+                return $model->update()
+                    ?: throw new TransactionFailed('Unable to update record.', $model);
+            }
+        );
     }
 }

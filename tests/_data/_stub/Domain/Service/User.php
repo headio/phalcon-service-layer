@@ -13,6 +13,7 @@ use Headio\Phalcon\ServiceLayer\Model\ModelInterface;
 use Headio\Phalcon\ServiceLayer\Service\Traits\TransactionalTrait;
 use Phalcon\Di\Injectable;
 use Phalcon\Mvc\Model\ResultsetInterface;
+use Phalcon\Mvc\Model\TransactionInterface;
 use Stub\Domain\Repository\RoleInterface;
 use Stub\Domain\Repository\UserInterface;
 use Stub\Domain\Service\UserInterface as ServiceInterface;
@@ -60,22 +61,10 @@ class User extends Injectable implements ServiceInterface
      */
     public function synchronizeRoles(ModelInterface $model, array $keys): bool
     {
-        $transaction = $this->transactionManager
-            ->get()
-            ->throwRollbackException(true);
-        $model->setTransaction($transaction);
-
-        if (false === $this->roleRepository->synchronize('roles', 'userRoles', $model, $keys)) {
-            $transaction->rollback('Unable to synchronize role relationships.', $model);
-        }
-
-        if (false === $model->update()) {
-            $transaction->rollback('Unable to update record.', $model);
-        }
-
-        $transaction->commit();
-
-        return true;
+        return $this->transactional(
+            fn (): bool => $this->roleRepository->synchronize('roles', 'userRoles', $model, $keys)
+                && $this->update($model)
+        );
     }
 
     /**
@@ -95,17 +84,13 @@ class User extends Injectable implements ServiceInterface
      */
     public function unlinkRoles(ModelInterface $model, array $keys): bool
     {
-        $transaction = $this->transactionManager
-            ->get()
-            ->throwRollbackException(true);
-        $model->setTransaction($transaction);
-
-        if (false === $this->roleRepository->unlink('roles', $model, $keys, $transaction)) {
-            $transaction->rollback('Unable to delete record.', $model);
-        }
-
-        $transaction->commit();
-
-        return true;
+        return $this->transactional(
+            fn (TransactionInterface $transaction): bool => $this->roleRepository->unlink(
+                'roles',
+                $model,
+                $keys,
+                $transaction
+            )
+        );
     }
 }

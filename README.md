@@ -205,6 +205,80 @@ class Foo extends Injectable implements ServiceInterface
 }
 ```
 
+To write several models together, see [Transactions](#transactions).
+
+### Transactions
+
+**TransactionalTrait** runs a service's writes in transactions of the `transactionManager` service. Phalcon's `FactoryDefault` container registers it; with another container, register `Phalcon\Mvc\Model\Transaction\Manager` yourself. Register `db` as a shared service, so that the transaction and the models use the same connection.
+
+| Method | Purpose |
+|---|---|
+| `insert($model)`, `update($model)`, `delete($model)` | Write one record; return `true`, or throw if it fails. |
+| `transactional($callback)` | Run a callback that writes several models, and return its result. |
+
+All four are protected: the service decides what belongs in one transaction, and controllers call the service. Here an order and its invoice are stored together, or not at all:
+
+```php
+declare(strict_types=1);
+
+namespace App\Domain\Service;
+
+use App\Domain\Model\Invoice;
+use App\Domain\Model\Order;
+use Headio\Phalcon\ServiceLayer\Service\Traits\TransactionalTrait;
+use Phalcon\Di\Injectable;
+
+class Checkout extends Injectable
+{
+    use TransactionalTrait;
+
+    /**
+     * Store an order and its invoice, or neither.
+     *
+     * @throws \Phalcon\Mvc\Model\Transaction\Failed
+     */
+    public function placeOrder(Order $order, Invoice $invoice): Order
+    {
+        return $this->transactional(function () use ($order, $invoice): Order {
+            $this->insert($order);
+            $invoice->setOrderId($order->getId());
+            $this->insert($invoice);
+
+            return $order;
+        });
+    }
+}
+```
+
+#### Commit and rollback
+
+| The callback | The transaction | The caller gets |
+|---|---|---|
+| returns anything but `false` | commits | the callback's result |
+| returns `false` | rolls back | `Phalcon\Mvc\Model\Transaction\Failed` |
+| throws | rolls back | the same exception |
+
+A failed `insert()`, `update()` or `delete()` throws `Transaction\Failed`, whose `getRecord()` is the model that failed. With the ORM's `exceptionOnFailedSave` option on, it throws Phalcon's `ValidationFailed` instead.
+
+#### Nested calls
+
+A call made inside a transaction joins it, including calls made by other services: only the outermost call commits or rolls back. In the example above, `insert()` commits nothing itself, so a failing invoice undoes the order too.
+
+Let the exception of an inner call through. If the outer callback catches it and carries on, whatever the inner call had already written is committed.
+
+#### Saving models yourself
+
+The callback receives the transaction. Attach it to the models you save without the trait's methods, and pass it to a repository's `unlink()`:
+
+```php
+$this->transactional(function (TransactionInterface $transaction) use ($user, $roleIds): bool {
+    $user->setTransaction($transaction);
+
+    return $user->update()
+        && $this->roleRepository->unlink('roles', $user, $roleIds, $transaction);
+});
+```
+
 ### Repository
 
 All repositories must extend the abstract query repository and implement one abstract method.
