@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.0](https://github.com/headio/phalcon-service-layer/compare/v9.0.0...v9.1.0) (2026-12-25)
+
+
+### Features
+
+* write several models in one transaction with transactional() ([e9fcaa2](https://github.com/headio/phalcon-service-layer/commit/e9fcaa2c940302a7977fc4638f51a0747d64e699))
+
 ## [9.0.0](https://github.com/headio/phalcon-service-layer/compare/v8.4.1...v9.0.0) (2026-12-24)
 
 
