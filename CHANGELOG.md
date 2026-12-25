@@ -7,6 +7,12 @@
 
 * write several models in one transaction with transactional() ([e9fcaa2](https://github.com/headio/phalcon-service-layer/commit/e9fcaa2c940302a7977fc4638f51a0747d64e699))
 
+
+### Bug Fixes
+
+* roll back when a save throws in TransactionalTrait's insert(), update() or delete(), as a failed validation does with `exceptionOnFailedSave` on; the transaction was left open ([e9fcaa2](https://github.com/headio/phalcon-service-layer/commit/e9fcaa2c940302a7977fc4638f51a0747d64e699))
+* insert(), update() and delete() called inside a transaction join it; they committed the outer transaction early ([e9fcaa2](https://github.com/headio/phalcon-service-layer/commit/e9fcaa2c940302a7977fc4638f51a0747d64e699))
+
 ## [9.0.0](https://github.com/headio/phalcon-service-layer/compare/v8.4.1...v9.0.0) (2026-12-24)
 
 
